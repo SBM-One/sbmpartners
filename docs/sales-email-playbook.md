@@ -1,6 +1,6 @@
 # Sales email playbook (v2, 2026-12-01)
 
-**Status: DRAFT until Santiago approves.** Once approved, this is the single source of truth for every sales
+**Status: APPROVED by Santiago on 2026-12-01 (02:38 UTC).** This is the single source of truth for every sales
 email SBM Partners writes: first emails, follow-ups, answers to replies, and the emails that move a buyer to a call,
 samples and an order. The autopilot prompts, the reply monitor prompt and any Claude session that drafts an email
 must follow it. Change it here first, then copy the changed rules into `docs/scheduled-task-prompts/` and the live
@@ -63,7 +63,8 @@ strong each one is. Part 3 is the standing business rules that override everythi
 
 Use only items with status `client_stated` or `confirmed` in `sales_pack_items`. Items marked `conflict` or
 `missing` are never used (today: monthly volume and spare capacity, Mexican minimum and MXN 175,000, freight,
-delivery cities, price range, "FTC", catalogue, photos).
+delivery cities, price range, "FTC", price list, corporate presentation, photos). The catalogue is available since
+2026-12-01 (see 1.10).
 
 ### 1.4 Templates: first email
 
@@ -143,6 +144,7 @@ Buen día, <Nombre>:
 Espero que se encuentre muy bien. Un dato más que puede servirle: <un hecho nuevo, p. ej. "podemos desarrollar modelos exclusivos para <Empresa> con nuestro equipo de diseño" / "enviamos armado o desarmado (KD), según lo que prefiera su centro de distribución" / "las muestras salen en 30 días y el primer pedido en dos meses">.
 
 Si le hace sentido, con gusto se lo platico en una llamada breve cuando le acomode.
+(o bien: "¿Le envío nuestro catálogo 2026?")
 
 <opt-out y firma>
 ```
@@ -153,6 +155,7 @@ Hi <Name>,
 Hope all is well. One more thing that may matter to you: <one new fact, e.g. "we can develop exclusive designs for <Company> with our in-house design team" / "we ship knock-down or assembled, whichever your DCs prefer" / "samples are ready in 30 days and a first order in about two months">.
 
 If it's useful, I'm happy to walk you through it on a short call whenever suits you.
+(or: "Would it help if I sent our 2026 catalog?")
 
 <opt-out and signature>
 ```
@@ -186,7 +189,7 @@ the app. Interested buyers get call times automatically from the autopilot.
 4. Terms, only from the sales pack (payment 30 % deposit / 70 % at shipment or a confirmed sight LC; export minimum
    one closed trailer with at least 20 pieces per model; samples priced per selection, paid upfront, ready in
    30 days). Leave out any term they didn't ask about if it would read as a hard sell.
-5. The catalogue (only once its sales-pack item is no longer `missing`), or what they asked for.
+5. The catalogue in their language (1.10), or what they asked for.
 6. One specific next step: 2 or 3 dates and times, or the one thing we need from them.
 
 Keep answers under 150 words before the signature. Answer every person on the thread (reply-all when they copied
@@ -245,7 +248,7 @@ Why retailers work with Santa Fe Rústicos:
 
 Terms: 30% deposit and 70% at shipment, or a confirmed sight letter of credit. Minimum order: one closed trailer with at least 20 pieces per model.
 
-<Catalogue attached / "I'll send the catalogue as soon as it's final.">
+Our 2026 catalog is attached.
 
 Would Tuesday 8 or Wednesday 9 December at 11:00 ET work for a 20-minute call?
 ```
@@ -286,6 +289,24 @@ or other closing tricks; send prices in writing once models are known but negoti
 once a buyer is engaged (answer within the day, confirm meetings in writing a week before and the day before);
 avoid proposing calls between 14:00 and 16:00 Mexico City time; get a written confirmation of anything agreed.
 
+### 1.10 Attachments: which file goes to whom
+
+Files are in the project files folder `sales-materials/` (see its README). Attach them only in replies to buyers who
+engaged, never in cold emails (first email or automatic follow-ups).
+
+| File | Language | Send to |
+|---|---|---|
+| `SFR-catalogo-2026-ES-email.pdf` | Spanish (intro, index, back page "Subdirector General") | Mexican buyers |
+| `SFR-catalog-2026-EN-email.pdf` | English (intro, index, back page "Deputy General Manager") | U.S. buyers |
+| `SFR-presentacion-corporativa-ES-v20.pdf`, `SFR-corporate-presentation-EN-v21.pdf` | Spanish / English | **Nobody.** Both name past customers (Nebraska Furniture Mart, Rooms To Go, Furniture Source International) on slides 3, 9, 11 and 12. Not sendable until Santiago supplies clean versions. |
+
+The `-email` versions (about 5.5 MB) fit Gmail's limit; the full-resolution originals (19 MB) do not. The catalogue
+has no prices; the price list is still `missing`. When a buyer asks for a "presentación corporativa", send the
+catalogue and offer a call or a plant visit instead, and tell Santiago.
+
+To attach with the Gmail connector: `attachments: [{content: "sha256:<hash>:<absolute path>", filename: "<file name>",
+mimeType: "application/pdf"}]` (compute the hash with `sha256sum` on the file first).
+
 ### 1.9 Checklist before any email goes out
 
 - [ ] Right language (Spanish for Mexico, English for the US) and the right opt-out line; US emails carry the postal
@@ -296,6 +317,7 @@ avoid proposing calls between 14:00 and 16:00 Mexico City time; get a written co
 - [ ] At most two proof points, all from `sales_pack_items` with status `client_stated`/`confirmed`.
 - [ ] No past customer named or hinted at. No prices, minimums for Mexico, freight or capacity numbers.
 - [ ] No links, images or attachments in cold emails. No "Re:" on a first email.
+- [ ] In replies, the catalogue in the buyer's language (ES for Mexico, EN for the U.S.); never the corporate presentation.
 - [ ] No WhatsApp to anyone already emailed (or anyone at their company).
 
 ---

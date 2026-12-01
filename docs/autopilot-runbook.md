@@ -29,10 +29,12 @@ COMMON RULES (every stage)
 - Facts about the factory come ONLY from the sales pack: select topic, item, value, status, note from sales_pack_items
   where client_id = '<client>'. Use only items with status 'client_stated' or 'confirmed'. Items with status 'conflict'
   or 'missing' are NEVER used (today: monthly volume / spare capacity numbers, Mexican minimum order and MXN 175,000,
-  freight and delivery cities, the price range, "FTC"; the catalogue and photos are missing). The copy check
+  freight and delivery cities, the price range, "FTC"; the price list, the corporate presentation and photos are
+  missing). The catalogue IS available since 2026-12-01: Spanish file for Mexico, English file for the US
+  (docs/sales-email-playbook.md 1.10); attach it only in replies, never in cold emails. The corporate presentation
+  must NEVER be sent or offered (it names past customers). The copy check
   (sales_pack_blockers, inside autopilot_approve and the send check) holds drafts that use them anyway.
-  Never invent numbers, clients, certifications or prices. Never offer to send the catalogue while its sales-pack item
-  is 'missing': ask for a short call instead. NEVER name any company in autopilot_settings.past_customers, nor hint at them
+  Never invent numbers, clients, certifications or prices. Never offer the price list or the corporate presentation. NEVER name any company in autopilot_settings.past_customers, nor hint at them
   ("big US chains" is fine; names are not).
 - Positioning: lead with Santa Fe Rústicos, a furniture manufacturer in Chipilo, Puebla since 1993; SBM Partners is its
   commercial team ("formo parte del equipo comercial de Santa Fe Rústicos" / "le escribo del equipo comercial de
@@ -82,7 +84,8 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
      encuentre muy bien. Un dato más que puede servirle: <ONE new fact from the sales pack that was NOT in the first
      email and fits them, e.g. modelos exclusivos con nuestro equipo de diseño / armado o desarmado (KD), según lo
      que prefiera su centro de distribución / muestras en 30 días y primer pedido en dos meses>.\n\nSi le hace
-     sentido, con gusto se lo platico en una llamada breve cuando le acomode." English: "Hi <Name>,\n\nHope all is
+     sentido, con gusto se lo platico en una llamada breve cuando le acomode." (or ask "¿Le envío nuestro catálogo
+     2026?"; never attach it to a follow-up). English: "Hi <Name>,\n\nHope all is
      well. One more thing that may matter to you: <one new fact>.\n\nIf it's useful, I'm happy to walk you through
      it on a short call whenever suits you."
    - step 3 (body 30–60 words), the last automatic email: "<Nombre>, no quiero insistir de más. ¿Es usted quien ve la
