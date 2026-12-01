@@ -304,8 +304,11 @@ The `-email` versions (about 5.5 MB) fit Gmail's limit; the full-resolution orig
 has no prices; the price list is still `missing`. When a buyer asks for a "presentación corporativa", send the
 catalogue and offer a call or a plant visit instead, and tell Santiago.
 
-To attach with the Gmail connector: `attachments: [{content: "sha256:<hash>:<absolute path>", filename: "<file name>",
-mimeType: "application/pdf"}]` (compute the hash with `sha256sum` on the file first).
+How the file gets attached (Santiago's choice, 2026-12-01): **Santiago attaches it himself in Gmail.** The Gmail
+connector can't attach these files from cloud sessions: it refuses paths under `/mnt/project-files`, and each call
+is capped at about 4.2 MB, while the catalogues are 5.5 MB. So the answer text says the catalogue is attached, the
+Gmail draft goes without the file, and the subject of the app copy starts with `[ADJUNTAR CATÁLOGO ES]` or
+`[ATTACH CATALOG EN]` so he knows which PDF to add. Answers flagged this way are never sent automatically.
 
 ### 1.9 Checklist before any email goes out
 
