@@ -34,7 +34,9 @@ COMMON RULES (every stage)
 - Language: Mexico = Spanish (below). US = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
   own daily cap inside the shared cap (autopilot_settings.lang_caps, en = 14).
-- Email format: Spanish, usted, plain text, no links, no images, no attachments. Ends exactly with:
+- How to write: docs/sales-email-playbook.md is the rulebook for every email (read it in the repo before writing;
+  the key rules and templates are copied below). Email format: Spanish, usted, plain text, no links, no images,
+  no attachments, no tracking. Ends exactly with:
     Si prefiere no recibir más correos míos, basta con responder "no, gracias" y no volveré a escribirle.
 
     Saludos cordiales,

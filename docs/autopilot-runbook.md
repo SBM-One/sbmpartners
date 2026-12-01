@@ -40,7 +40,9 @@ COMMON RULES (every stage)
 - Language: Mexico = Spanish (below). US = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
   own daily cap inside the shared cap (autopilot_settings.lang_caps, en = 14).
-- Email format: Spanish, usted, plain text, no links, no images, no attachments. Ends exactly with:
+- How to write: docs/sales-email-playbook.md is the rulebook for every email (read it in the repo before writing;
+  the key rules and templates are copied below). Email format: Spanish, usted, plain text, no links, no images,
+  no attachments, no tracking. Ends exactly with:
     Si prefiere no recibir más correos míos, basta con responder "no, gracias" y no volveré a escribirle.
 
     Saludos cordiales,
@@ -75,13 +77,23 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
 
 2. Follow-ups due. select * from autopilot_due_followups('<client>').
    For each row write follow-up step next_step (2 or 3) in Spanish:
-   - step 2 (≈ 60–100 words): short, refers to the first email ("le escribí la semana pasada sobre…"), adds ONE new
-     useful fact from the brief that fits their company (e.g. private label, KD packing, lead times: samples 30 days,
-     first order 2 months), one easy ask (catálogo o una llamada de 15 minutos).
-   - step 3 (≈ 40–70 words): polite last note, asks if someone else handles the category, says you won't insist.
+   (Playbook v2. Body = text between greeting and ask, inclusive; opt-out line and signature not counted.)
+   - step 2 (body 40–80 words), 3 business days after the first email: "Buen día, <Nombre>:\n\nEspero que se
+     encuentre muy bien. Un dato más que puede servirle: <ONE new fact from the sales pack that was NOT in the first
+     email and fits them, e.g. modelos exclusivos con nuestro equipo de diseño / armado o desarmado (KD), según lo
+     que prefiera su centro de distribución / muestras en 30 días y primer pedido en dos meses>.\n\nSi le hace
+     sentido, con gusto se lo platico en una llamada breve cuando le acomode." English: "Hi <Name>,\n\nHope all is
+     well. One more thing that may matter to you: <one new fact>.\n\nIf it's useful, I'm happy to walk you through
+     it on a short call whenever suits you."
+   - step 3 (body 30–60 words), the last automatic email: "<Nombre>, no quiero insistir de más. ¿Es usted quien ve la
+     compra de muebles de madera en <Empresa>, o hay alguien más con quien deba hablar? Si por ahora no es prioridad,
+     lo entiendo perfectamente y no le vuelvo a escribir sobre esto." English: "Hi <Name>, I don't want to crowd your
+     inbox. Are you the right person for wood furniture sourcing at <Company>, or is there someone else I should
+     talk to? If it's not a priority right now, no problem at all, and I won't follow up on this again."
+   - Never write "just following up", "¿pudo ver mi correo?", "thoughts?", "I never heard back".
    Insert: client_id, contact_id, company_id, channel 'email', step next_step, purpose 'follow_up',
    subject = 'Re: ' || first_subject, body, gmail_thread_id, in_reply_to = message_id,
-   playbook_used '["autopilot"]', research jsonb {"followup_of": first_sent_on}. Then autopilot_approve.
+   playbook_used '["autopilot","playbook-v2"]', research jsonb {"followup_of": first_sent_on}. Then autopilot_approve.
 
 3. How many new buyers to research today.
    need = autopilot_cap_today + 10 (buffer) − approved first-touch emails not yet sent − follow-ups due in the next 2 business days.
@@ -111,20 +123,29 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
       developer or design firm in Mexico = high; unrelated categories = drop.
 
 5. First-touch drafts for every new contact with fit >= 60 (and older contacts with a valid email that never got step 1).
-   Subject: specific, ≤ 70 characters, names their company, no hype (e.g. "Comedores y recámaras de madera para <empresa>").
-   Body 110–180 words:
-   - "Estimado/Estimada <nombre>:" (use the right gender only when obvious, else "Buen día, <nombre>:").
-   - Line 1: who we are: equipo comercial de Santa Fe Rústicos, fabricante de muebles en Chipilo, Puebla, desde 1993.
-   - 2–3 facts from the brief that fit THIS buyer (plant 20,000 m², 150 people, 75,000 pieces/year, modern/contemporary
-     line plus rustic line, private label, KD or assembled, barcodes/audits/CFDI, FSC;
-     MOQ for export buyers only: one closed trailer with 20 pieces per model). Do NOT mention delivery cities, freight,
-     a Mexican minimum or monthly volume numbers until their sales-pack items are no longer 'conflict'.
-     Hotels/developers: mention custom pieces and volume.
-   - One line about their company or role that shows we know who they are (only from Apollo/Supabase facts).
-   - One ask: ¿una llamada de 15 minutos esta semana o la próxima? (offer the catálogo only once its sales-pack item is
-     no longer 'missing').
+   Playbook v2 (docs/sales-email-playbook.md, 1.1–1.4). Ten-second version: short, one idea, one ask, about them.
+   Subject: 3–6 words, ≤ 45 characters, names their company or the category; no question mark, numbers, hype or "Re:".
+     ("Muebles de madera para <Empresa>", "Mobiliario de habitación para <Empresa>", "Solid-wood furniture for <Company>").
+   Body 50–90 words (greeting to ask, inclusive; opt-out and signature not counted), plain words, short sentences:
+   - "Estimado/Estimada <nombre>:" (gender only when obvious, else "Buen día, <nombre>:"). English: "Hi <Name>,".
+   - Line 1: "Le escribo del equipo comercial de Santa Fe Rústicos, fabricante de muebles de madera en Chipilo, Puebla,
+     desde 1993." English: "I'm with the sales team at Santa Fe Rústicos, a solid-wood furniture manufacturer in
+     Puebla, Mexico, since 1993."
+   - One true, specific sentence about THEIR company or role (Apollo/Supabase facts only; if none, a plain line about
+     what they buy). Then AT MOST TWO proof points chosen for this buyer type:
+       retail chain MX: private label and in-house design; big-retailer requirements (códigos de barras, auditorías, CFDI).
+       US retailer: private label; big-retailer requirements (barcoding, audits); samples in 30 days.
+       hotel/developer/designer: made to the project's design (cabeceras, burós, roperos, consolas); muestras en 30 días.
+     NOT in a first email: m², 150 people, 75,000 pieces, export countries, FSC, KD, any number that is not a lead time.
+     Never: delivery cities, freight, a Mexican minimum, volume/capacity numbers, prices, the catálogo while 'missing'.
+   - One ask about INTEREST plus the right-person exit: "¿Le interesaría conocer la línea? Si esta categoría la ve otra
+     persona, le agradecería mucho que me indicara con quién hablar." Hotels: "¿Le interesaría ver si encaja con sus
+     próximos proyectos? Si lo ve otra persona de su equipo, le agradecería mucho que me indicara con quién hablar."
+     English: "Would that be worth a look for <Company>? If someone else covers this category, I'd be grateful for a
+     pointer." Do NOT ask for "15 minutos esta semana o la próxima" in a first email.
    - The standard ending from COMMON.
-   Insert purpose 'first', step 1, playbook_used '["autopilot"]', research jsonb with apollo person id and the facts used.
+   Insert purpose 'first', step 1, playbook_used '["autopilot","playbook-v2"]' (plus "lang:en" for English), research
+   jsonb with apollo person id and the facts used.
    Then autopilot_approve. Do not write a second first-touch for a contact who already has one (any status but rejected).
 
 6. By-hand list (phone app). For up to 5 new contacts WITHOUT an email but with linkedin_url: a LinkedIn connection note,
