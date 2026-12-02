@@ -7,7 +7,7 @@ every message is written from and checked against.
 
 | Piece | What it does |
 |---|---|
-| `sales_pack_items` | The sheet. One row per fact: value, status, the numbers it allows (`allowed_numbers`), and the approved wording (`say_es`, `say_en`). `never` rows hold claims that may never appear (`forbid_pattern`). |
+| `sales_pack_items` | The sheet. One row per fact: value, status, the numbers it allows (`allowed_numbers`; `replies_only` for prices and minimums), and the approved wording (`say_es`, `say_en`). `never` rows hold claims that may never appear (`forbid_pattern`). |
 | `fact_sheet(client)` | Prints the sheet in three parts: USE (facts, wording, numbers), NEVER SAY, OPEN (conflicts and missing facts, never stated). Every drafting run reads it fresh. |
 | Lock | A trigger refuses any direct insert, update or delete. The only way in is `fact_sheet_change(client, item, changes, approved_by, approval)`, which needs Santiago's words and writes `fact_sheet_log`. `fact_sheet_version(client)` counts the changes. |
 | `sales_pack_blockers(d)` | Inside `autopilot_approve` and the send check. Holds a draft that (1) uses an OPEN fact, (2) says a NEVER SAY claim, or (3) contains a number that is not on the sheet. Signature, phone, address, links, dates and meeting times are ignored. A number about the buyer is allowed only when it is saved in the draft's research (`research.buyer_fact`). |
@@ -26,29 +26,26 @@ SBM Partners is Santa Fe Rústicos' commercial department: its sales team. Order
 with the factory. ES: "equipo comercial de Santa Fe Rústicos". EN: "sales team for Santa Fe Rústicos". Never an
 agency, never the maker, never AI or automation talk to buyers.
 
-## Open questions for Santiago (status `conflict` or `missing`; never stated until he answers)
+## Santiago's answers (2026-12-02, loaded into the sheet)
 
-1. **Monthly volume and spare capacity.** The fact sheet (23 Nov) says 30 containers a month plus room for 30 more.
-   The baseline (26 Nov) says 18 trailers a month, with the plant at 50 % capacity.
-2. **Minimum order for Mexican buyers.** Is it one closed trailer with at least 20 pieces per model, or about
-   MXN 175,000 for a first order (a full trailer is about MXN 450,000)?
-3. **Price range $80 to $390 per piece.** Is it USD or MXN?
-4. **Delivery in Mexico.** Is it CDMX and Cuernavaca (fact sheet), or CDMX, Monterrey and Guadalajara (call prep)?
-5. **Freight.** The sheet says FOB factory, but call prep says MXN 450,000 delivered, goods and freight together.
-   Is freight included for Mexican buyers, and to which cities?
-6. **"FTC" certification.** What is it? The catalogue's back page shows a Fair Trade Certified logo.
+1. **Volume:** 30 containers a month today, with capacity for 30 more. (The 18 trailers / 50 % figure was the internal
+   case-study baseline; it is never used in outreach.)
+2. **Mexican minimum:** both conditions apply. One closed trailer with at least 20 pieces per model, and a trailer starts
+   at about MXN 175,000. Only stated in answers to buyers who ask (`replies_only`).
+3. **Price range:** USD 80 to 390 per piece, wholesale. Only stated in answers to buyers who ask (`replies_only`).
+4. **Delivery in Mexico:** CDMX, Cuernavaca, Monterrey and Guadalajara.
+5. **Freight:** always paid by the buyer; prices are FOB plant. "Freight included" and delivered prices are on the
+   NEVER SAY list.
+6. **"FTC":** Fair Trade certified (Comercio Justo). Emails write Fair Trade / Comercio Justo, never "FTC".
 
-Missing: the price list, the FSC certificate code, a corporate presentation without past customers, and approval to
-use the product photos.
+Still missing: the price list, the FSC certificate code, a corporate presentation without past customers, and approval
+to use the product photos.
 
-## Drift that went out before the checks (26 to 27 Nov, before migration 0016)
+## The drift check on past emails
 
-- Walmart México (2 emails, 26 Nov): "el pedido mínimo es un tráiler cerrado" (question 2).
-- West Elm (27 Nov): "spare capacity today for about 30 more containers a month" (question 1), and it offered a
-  price list (missing).
-- Crate & Barrel (27 Nov): "wholesale prices from about $80 to $390 a piece" (question 3).
-
-Since 28 Nov, none of these can go out again, and since 0020 neither can any other number that isn't on the sheet.
+Before 28 Nov, emails to Walmart México (minimum is a trailer), West Elm (30 more containers a month) and Crate & Barrel
+($80 to $390) used facts that were unconfirmed at the time. With Santiago's answers all three turn out to be correct.
+West Elm was also offered a price list, which SBM still doesn't have.
 
 ## Changing the sheet
 
