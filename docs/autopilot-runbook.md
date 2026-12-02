@@ -132,7 +132,9 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
       contacted", Santiago 2026-12-02): the goal is every Mexican chain and hotel group in Supabase contacted.
       - Mexican companies already in Supabase that we have NEVER emailed and that have a website/domain, best first:
           select co.id, co.name, co.segment, coalesce(co.domain, co.website) site, co.lead_score from companies co
-           where co.country = 'MX' and coalesce(co.domain, co.website) is not null
+           where co.country = 'MX' and coalesce(co.domain, co.website) is not null and co.merged_into is null
+             and coalesce(co.hold_reason, '') !~* '^\s*(drop|low fit|mall/real-estate|probably a brand|duplicate of)'
+             and cardinality(profile_blockers('<client>', co.country, co.segment, coalesce(co.store_count, co.denue_branches), null, co.name)) = 0
              and not exists (select 1 from contacts c join outreach_drafts d on d.contact_id = c.id
                               where c.company_id = co.id and d.channel = 'email' and d.status in ('approved','sent'))
              and not exists (select 1 from contacts c where c.company_id = co.id and c.email is not null
@@ -148,13 +150,22 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
         muebles, tienda departamental, home, decoración, hotel, interiorismo, desarrolladora. Seniority
         manager/director/head/senior.
       - US only up to markets.US.need, and only companies not yet in Supabase (every US company there was emailed).
-   c. Skip: furniture MANUFACTURERS (competitors), the past-customer companies, people already in contacts (match email,
-      linkedin_url, or first+last name at the same company), people outside Mexico unless the company is Mexican.
+   c. The buyer profile decides who is a target: select buyer_profile_text('<client>'); (locked; changes only with
+      Santiago's OK). BEFORE ANY REVEAL, screen every candidate Apollo returned:
+        select screen_candidate('<client>', '{"first_name":..,"last_name":..,"title":..,"linkedin_url":..,
+          "apollo_id":"<Apollo person id>","company_name":..,"domain":..,"country":"MX|US","segment":"<profile segment>",
+          "size":<stores or hotels if known>}');
+      Reveal ONLY verdict 'reveal'. 'skip' explains why (already a contact, company already being worked, past customer,
+      outside the profile); never work around it. Every decision is logged (research_screen_log). People outside Mexico
+      are skipped unless the company is Mexican.
    d. Reveal emails with apollo_people_bulk_match (max 10 per call, reveal_personal_emails false). Keep only
       email_status 'verified'. Stop at the needs or at reveal_budget reveals.
-   e. Load (one insert per batch, writable CTEs): companies (name, country 'MX', type retailer|hospitality|design_firm|
-      builder|distributor|other, website, lead_score, score_rationale, research_depth 'screened') if not existing;
-      contacts (first_name, last_name, title, email, email_status 'valid', verified_at now(), email_source 'apollo',
+   e. Load (one insert per batch, writable CTEs). Company: FIRST select * from company_find('<name>', '<domain>', '<country>');
+      if it returns a company, use that id (never create a second record for the same buying organisation; add a new
+      domain to company_domains instead). Only if it returns nothing, insert companies (name, domain, country, segment
+      from the profile, store_count, type retailer|hospitality|design_firm|builder|distributor|other, website,
+      lead_score, score_rationale, research_depth 'screened'). A company with no segment is held at queueing.
+      contacts (first_name, last_name, title, email, apollo_id (the Apollo person id), email_status 'valid', verified_at now(), email_source 'apollo',
       email_basis 'legitimate_interest', country 'MX', linkedin_url, phone if given, lead_score, score_rationale,
       research_notes = one line on why they fit). Fit score 0–100: buys furniture/home categories for a chain, hotel group,
       developer or design firm in Mexico = high; unrelated categories = drop.
@@ -292,6 +303,9 @@ SUMMARY STAGE (18:43 weekdays).
    Add one line on Mexico vs US: first emails sent today per market, and Mexican companies still never emailed
    (select count(*) from companies co where co.country = 'MX' and not exists (select 1 from contacts c join
    outreach_drafts d on d.contact_id = c.id where c.company_id = co.id and d.channel = 'email' and d.status = 'sent')).
+   Add one line on research quality from select * from research_screen_daily where client_id = '<client>' and
+   day = <today>: screened, revealed, and how many were skipped as overlap, off-target or do-not-contact
+   ("Investigación: 14 revisados, 8 nuevos, 4 repetidos evitados, 2 fuera de perfil").
    On Fridays add the week's results by segment (select * from outreach_results_by_segment): replies and positive
    replies per market and segment, in one or two lines.
 3. Log the run.

@@ -77,6 +77,9 @@ SUMMARY STAGE (18:43 weekdays).
    Add one line on Mexico vs US: first emails sent today per market, and Mexican companies still never emailed
    (select count(*) from companies co where co.country = 'MX' and not exists (select 1 from contacts c join
    outreach_drafts d on d.contact_id = c.id where c.company_id = co.id and d.channel = 'email' and d.status = 'sent')).
+   Add one line on research quality from select * from research_screen_daily where client_id = '<client>' and
+   day = <today>: screened, revealed, and how many were skipped as overlap, off-target or do-not-contact
+   ("Investigación: 14 revisados, 8 nuevos, 4 repetidos evitados, 2 fuera de perfil").
    On Fridays add the week's results by segment (select * from outreach_results_by_segment): replies and positive
    replies per market and segment, in one or two lines.
 3. Log the run.
