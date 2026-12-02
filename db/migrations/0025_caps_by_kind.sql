@@ -147,8 +147,89 @@ create or replace view autopilot_send_queue as
         f.lang, f.market
    from f;
 
--- ops_check: only the cap_exceeded block changed (live since 2026-12-02 ~04:19 UTC):
---   if autopilot_sent_today_kind(p_client, 'first') > autopilot_kind_cap_today(p_client, 'first')
---      or autopilot_sent_today_kind(p_client, 'follow_up') > autopilot_kind_cap_today(p_client, 'follow_up') then
---     ... 'Today N new first emails (cap C) and M follow-ups (ceiling F) left the mailbox.'
--- The full live ops_check is the 0019 version with that block; re-read it with pg_get_functiondef before replacing it.
+-- ops_check: cap_exceeded compares per kind (identical to the live function, md5 of body checked 2026-12-02).
+create or replace function ops_check(p_client uuid) returns jsonb language plpgsql set search_path = public as $$
+declare
+  s   autopilot_settings;
+  loc timestamp;
+  wk  boolean;
+  probs jsonb := '[]';
+  n   int;
+  p   jsonb;
+  w   text;
+  last_mon timestamptz := autopilot_monitor_last_run();
+begin
+  select * into s from autopilot_settings where client_id = p_client;
+  if s.client_id is null then return '[]'; end if;
+  loc := now() at time zone s.timezone;
+  wk := extract(isodow from loc)::int = any (s.send_days) and loc::date >= s.sends_start_on;
+  if wk and extract(hour from loc) between 9 and 20 and (last_mon is null or last_mon < now() - make_interval(mins => s.monitor_max_minutes)) then
+    probs := probs || jsonb_build_object('kind', 'reply_monitor_stale', 'severity', 'urgent',
+      'message', 'The reply monitor has not run since ' || coalesce(to_char(last_mon at time zone s.timezone, 'DD Mon HH24:MI'), 'ever')
+                 || '. Automatic sending is held until it runs again.');
+  end if;
+  select count(*) into n from autopilot_unconfirmed(p_client);
+  if n > 0 then
+    probs := probs || jsonb_build_object('kind', 'unconfirmed_sends', 'severity', 'warning',
+      'message', n || ' email(s) may or may not have gone out. Nothing more is sent until they are checked in Gmail Sent.');
+  end if;
+  -- Santiago 2026-12-02: the ramp cap counts new first emails; follow-ups have their own ceiling; replies are uncapped.
+  if autopilot_sent_today_kind(p_client, 'first') > autopilot_kind_cap_today(p_client, 'first')
+     or autopilot_sent_today_kind(p_client, 'follow_up') > autopilot_kind_cap_today(p_client, 'follow_up') then
+    probs := probs || jsonb_build_object('kind', 'cap_exceeded', 'severity', 'urgent',
+      'message', 'Today ' || autopilot_sent_today_kind(p_client, 'first') || ' new first emails (cap ' || autopilot_kind_cap_today(p_client, 'first')
+                 || ') and ' || autopilot_sent_today_kind(p_client, 'follow_up') || ' follow-ups (ceiling ' || autopilot_kind_cap_today(p_client, 'follow_up')
+                 || ') left the mailbox.');
+  end if;
+  select count(*) into n from outreach_drafts d
+   where d.client_id = p_client and d.channel = 'email' and d.status = 'sent' and d.sent_at > now() - interval '7 days'
+     and d.interaction_id is null
+     and not exists (select 1 from interactions i where i.metadata->>'draft_id' = d.id::text and i.direction = 'outbound');
+  if n > 0 then
+    probs := probs || jsonb_build_object('kind', 'send_not_logged', 'severity', 'warning',
+      'message', n || ' sent email(s) have no activity record.');
+  end if;
+  if wk and extract(hour from loc) >= 9 and not exists (
+       select 1 from autopilot_runs r where r.client_id = p_client and draft_local_day(p_client, r.started_at) = loc::date
+          and r.stage in ('research','draft','followup','guard')) then
+    probs := probs || jsonb_build_object('kind', 'morning_run_missing', 'severity', 'warning',
+      'message', 'The morning outreach run has not logged anything today.');
+  end if;
+  if wk and (extract(hour from loc) * 60 + extract(minute from loc)) >= 600 and not exists (
+       select 1 from autopilot_runs r where r.client_id = p_client and draft_local_day(p_client, r.started_at) = loc::date
+          and r.stage = 'send') then
+    probs := probs || jsonb_build_object('kind', 'send_run_missing', 'severity', 'warning',
+      'message', 'No send run has logged anything today (first one is due at 9:20).');
+  end if;
+  if wk and (extract(hour from loc) * 60 + extract(minute from loc)) >= 1170 and not exists (
+       select 1 from autopilot_runs r where r.client_id = p_client and draft_local_day(p_client, r.started_at) = loc::date
+          and r.stage = 'summary') then
+    probs := probs || jsonb_build_object('kind', 'summary_missing', 'severity', 'info',
+      'message', 'The end-of-day summary has not run today.');
+  end if;
+  select count(*) into n from autopilot_runs r
+   where r.client_id = p_client and r.started_at > now() - interval '24 hours'
+     and (r.ok = false or (r.finished_at is null and r.started_at < now() - interval '1 hour'));
+  if n > 0 then
+    probs := probs || jsonb_build_object('kind', 'run_failed', 'severity', 'warning',
+      'message', n || ' scheduled run(s) in the last 24 hours failed or never finished.');
+  end if;
+  select count(*), string_agg(coalesce(company, '?') || coalesce(' (' || contact || ')', ''), ', ')
+    into n, w from buyer_replies_waiting(p_client, 24);
+  if n > 0 then
+    probs := probs || jsonb_build_object('kind', 'buyer_waiting', 'severity', 'urgent',
+      'message', n || ' buyer repl' || case when n = 1 then 'y has' else 'ies have' end
+                 || ' had no answer for more than a day: ' || w || '.');
+  end if;
+  for p in select * from jsonb_array_elements(probs) loop
+    if not exists (select 1 from alerts a where a.client_id = p_client and a.kind = p->>'kind' and a.status <> 'resolved'
+                     and draft_local_day(p_client, a.created_at) = loc::date) then
+      insert into alerts (client_id, severity, kind, message, refs)
+      values (p_client, (p->>'severity')::severity, p->>'kind', p->>'message', jsonb_build_object('by', 'ops_check'));
+    end if;
+  end loop;
+  update alerts a set status = 'resolved'
+   where a.client_id = p_client and a.status <> 'resolved' and a.refs->>'by' = 'ops_check'
+     and a.kind not in (select x->>'kind' from jsonb_array_elements(probs) x);
+  return probs;
+end $$;
