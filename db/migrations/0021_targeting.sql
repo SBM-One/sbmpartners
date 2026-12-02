@@ -250,6 +250,12 @@ begin
                             'company_id', co_id, 'company_name', co_name, 'company_matched_by', how);
 end $$;
 
+-- The account rules (one first email per company, a second person only after 10 business days) look at the whole
+-- company family, so a merged duplicate counts as the main company.
+create or replace function draft_company(d outreach_drafts) returns uuid language sql stable set search_path = public as $$
+  select company_family(coalesce(d.company_id, (select company_id from contacts where id = d.contact_id)))
+$$;
+
 -- ─────────────────────────── the same check before a first email is queued ───────────────────────────
 create or replace function target_blockers(d outreach_drafts) returns text[] language plpgsql stable set search_path = public as $$
 declare c contacts; co companies; out text[] := '{}'; pc text;
@@ -315,3 +321,9 @@ select buyer_profile_set('7928a08f-6c84-46fe-b208-56754f71bf2e', '{"segments": {
 - Never: furniture makers (competitors), mattress specialists, mall/real-estate owners, single stores or chains under 3 stores, hotels under 3 properties, marketing/HR/finance/IT/front-desk roles, the do-not-contact list, anyone who asked us to stop.
 - No overlap: one buying organisation = one company record; a person is revealed once (Apollo id, email, LinkedIn or name at the company); max 2 people per company in 30 days, the second only after 10 business days of silence, never after the company answered.', 'Santiago', 'Santiago 2026-12-02 02:13 UTC asked to keep research on target ("that the contacts and everything is still on track with the clients that we''re looking for"). Profile built from his standing decisions (chains most; US big chains and online; Mexico all-in: chains and hotel groups; MOQ one trailer). Pending his confirmation.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
+
+-- Applied live on 2026-12-02 (~02:40 UTC) as 0021a-e, after Santiago's "Sí, actívalo esta noche". Data steps run by
+-- hand with execute_sql (not part of this file): the 7 merges listed in docs/targeting.md (contacts and interactions
+-- moved, other domains added to company_domains, duplicates marked "Duplicate of ..."); segment classification
+-- (hotel chains -> hotel_group, mall owners -> real_estate, GNC -> mattress_specialist, Ashley MX -> furniture_chain,
+-- IKEA MX -> big_box); 17 contacts.apollo_id backfilled. At switch-on 0 sent or approved drafts were held.
