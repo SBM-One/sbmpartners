@@ -7,7 +7,7 @@ every message is written from and checked against.
 
 | Piece | What it does |
 |---|---|
-| `sales_pack_items` | The sheet. One row per fact: value, status, the numbers it allows (`allowed_numbers`; `replies_only` for prices and minimums), and the approved wording (`say_es`, `say_en`). `never` rows hold claims that may never appear (`forbid_pattern`). |
+| `sales_pack_items` | The sheet. One row per fact: value, status, the numbers it allows (`allowed_numbers`; `replies_only` for prices and minimums), and the approved wording (`say_es`, `say_en`). `retired` rows (NEVER SAY) hold claims that may never appear (`forbid_pattern`). |
 | `fact_sheet(client)` | Prints the sheet in three parts: USE (facts, wording, numbers), NEVER SAY, OPEN (conflicts and missing facts, never stated). Every drafting run reads it fresh. |
 | Lock | A trigger refuses any direct insert, update or delete. The only way in is `fact_sheet_change(client, item, changes, approved_by, approval)`, which needs Santiago's words and writes `fact_sheet_log`. `fact_sheet_version(client)` counts the changes. |
 | `sales_pack_blockers(d)` | Inside `autopilot_approve` and the send check. Holds a draft that (1) uses an OPEN fact, (2) says a NEVER SAY claim, or (3) contains a number that is not on the sheet. Signature, phone, address, links, dates and meeting times are ignored. A number about the buyer is allowed only when it is saved in the draft's research (`research.buyer_fact`). |

@@ -2,7 +2,7 @@
 --
 -- sales_pack_items becomes THE fact sheet for every sales email:
 --   * each usable fact carries the numbers it allows (allowed_numbers) and its approved wording (say_es / say_en);
---   * 'never' rows hold claims that may never appear (forbid_pattern), e.g. SBM as an agency, AI talk, free samples;
+--   * 'retired' rows (NEVER SAY) hold claims that may never appear (forbid_pattern), e.g. SBM as an agency, AI talk, free samples;
 --   * the table is locked: rows change only through fact_sheet_change(...), which needs Santiago's approval text and
 --     writes fact_sheet_log;
 --   * fact_sheet(client) prints the sheet; every drafting run reads it fresh;
@@ -18,9 +18,7 @@ alter table sales_pack_items add column if not exists say_en text;
 alter table sales_pack_items add column if not exists forbid_pattern text;   -- regex (case-insensitive): wording that is never allowed
 alter table sales_pack_items add column if not exists replies_only boolean not null default false;  -- numbers allowed only in answers to buyers
 
-alter table sales_pack_items drop constraint if exists sales_pack_items_status_check;
-alter table sales_pack_items add constraint sales_pack_items_status_check
-  check (status in ('confirmed','client_stated','conflict','missing','retired','never'));
+-- Never-say rows use the existing status 'retired' (no constraint change needed).
 
 create table if not exists fact_sheet_log (
   id          bigint generated always as identity primary key,
@@ -44,7 +42,6 @@ begin
   return coalesce(new, old);
 end $$;
 
-drop trigger if exists sales_pack_lock on sales_pack_items;
 create trigger sales_pack_lock before insert or update or delete on sales_pack_items
   for each row execute function sales_pack_lock();
 
@@ -111,7 +108,7 @@ create or replace function fact_sheet(p_client uuid) returns text language sql s
             E'\n' order by s.topic, s.item)
           from sales_pack_items s where s.client_id = p_client and s.status in ('confirmed','client_stated')), '(none)')
       || E'\n\nNEVER SAY:\n' || coalesce((select string_agg('- ' || s.item || ': ' || s.value, E'\n' order by s.item)
-          from sales_pack_items s where s.client_id = p_client and s.status = 'never'), '(none)')
+          from sales_pack_items s where s.client_id = p_client and s.status = 'retired'), '(none)')
       || E'\n\nOPEN (never state these; say Santiago will confirm on a short call):\n'
       || coalesce((select string_agg('- ' || s.item || ' [' || s.status || ']: ' || coalesce(s.note, s.value), E'\n' order by s.item)
           from sales_pack_items s where s.client_id = p_client and s.status in ('conflict','missing')), '(none)')
@@ -291,19 +288,19 @@ select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Sender and sig
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
 select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Call ask', '{"topic": "sbm", "status": "confirmed", "value": "One short call (15 minutes) or a plant visit", "allowed_numbers": [15], "say_es": "una llamada breve (15 minutos)", "say_en": "a short 15-minute call", "source": "Playbook v2 approved 2026-12-01", "owner": "Santiago"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
-select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: SBM as an agency', '{"topic": "sbm", "status": "never", "value": "Never call SBM an agency or talk about leads or lead generation.", "forbid_pattern": "\\m(agencia|agency|agencies)\\M|generaci[oó]n de (leads|prospectos)|lead generation|lead-gen", "source": "Santiago, corporate mandate 2026-12-01"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
+select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: SBM as an agency', '{"topic": "sbm", "status": "retired", "value": "Never call SBM an agency or talk about leads or lead generation.", "forbid_pattern": "\\m(agencia|agency|agencies)\\M|generaci[oó]n de (leads|prospectos)|lead generation|lead-gen", "source": "Santiago, corporate mandate 2026-12-01"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
-select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: AI or automation talk', '{"topic": "sbm", "status": "never", "value": "Never mention AI, automation, bots or algorithms to buyers.", "forbid_pattern": "inteligencia artificial|artificial intelligence|\\m(IA|AI)\\M|automatizad|automated|\\mbots?\\M|algoritm|algorithm|chatgpt|\\mGPT|machine learning", "source": "Santiago, corporate mandate 2026-12-01"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
+select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: AI or automation talk', '{"topic": "sbm", "status": "retired", "value": "Never mention AI, automation, bots or algorithms to buyers.", "forbid_pattern": "inteligencia artificial|artificial intelligence|\\m(IA|AI)\\M|automatizad|automated|\\mbots?\\M|algoritm|algorithm|chatgpt|\\mGPT|machine learning", "source": "Santiago, corporate mandate 2026-12-01"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
-select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: free samples or sample credit', '{"topic": "commercial", "status": "never", "value": "Samples are never free and never credited to the order.", "forbid_pattern": "(muestras?|samples?)[^.]{0,40}(gratis|sin costo|free|cr[eé]dit|bonific|reembols|refund)", "source": "Santiago, call prep 2026-11-26"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
+select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: free samples or sample credit', '{"topic": "commercial", "status": "retired", "value": "Samples are never free and never credited to the order.", "forbid_pattern": "(muestras?|samples?)[^.]{0,40}(gratis|sin costo|free|cr[eé]dit|bonific|reembols|refund)", "source": "Santiago, call prep 2026-11-26"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
-select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: discounts or special prices', '{"topic": "commercial", "status": "never", "value": "Never offer discounts, special prices or promotions.", "forbid_pattern": "descuento|discount|precio especial|special pric|promoci[oó]n|\\mpromo\\M|rebaja", "source": "Playbook v2 (never discount)"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
+select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: discounts or special prices', '{"topic": "commercial", "status": "retired", "value": "Never offer discounts, special prices or promotions.", "forbid_pattern": "descuento|discount|precio especial|special pric|promoci[oó]n|\\mpromo\\M|rebaja", "source": "Playbook v2 (never discount)"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
-select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: other certifications', '{"topic": "quality", "status": "never", "value": "Only FSC may be named. No ISO, BIFMA, CARB, Fair Trade or other certification until Santiago confirms it.", "forbid_pattern": "\\m(ISO ?\\d+|BIFMA|CARB|TSCA|GREENGUARD|SEDEX|SMETA|BSCI|fair ?trade|comercio justo)\\M", "source": "Fact sheet 2026-11-23 (FSC only; FTC unexplained)"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
+select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: other certifications', '{"topic": "quality", "status": "retired", "value": "Only FSC may be named. No ISO, BIFMA, CARB, Fair Trade or other certification until Santiago confirms it.", "forbid_pattern": "\\m(ISO ?\\d+|BIFMA|CARB|TSCA|GREENGUARD|SEDEX|SMETA|BSCI|fair ?trade|comercio justo)\\M", "source": "Fact sheet 2026-11-23 (FSC only; FTC unexplained)"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
-select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: U.S. stock or warehouse', '{"topic": "logistics", "status": "never", "value": "Santa Fe Rústicos ships from its plant in Puebla and holds no U.S. inventory.", "forbid_pattern": "(inventario|bodega|almac[eé]n|existencias?) en (estados unidos|ee\\.? ?uu|usa|texas|california)|(u\\.?s\\.?|american|domestic) (warehouse|inventory|stock)|\\min stock\\M|en existencia", "source": "Playbook v2 answer to Ashley, 2026-12-01"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
+select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: U.S. stock or warehouse', '{"topic": "logistics", "status": "retired", "value": "Santa Fe Rústicos ships from its plant in Puebla and holds no U.S. inventory.", "forbid_pattern": "(inventario|bodega|almac[eé]n|existencias?) en (estados unidos|ee\\.? ?uu|usa|texas|california)|(u\\.?s\\.?|american|domestic) (warehouse|inventory|stock)|\\min stock\\M|en existencia", "source": "Playbook v2 answer to Ashley, 2026-12-01"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
-select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: superlatives', '{"topic": "company", "status": "never", "value": "Never claim to be the largest, leading or number one.", "forbid_pattern": "(el|la|los) (m[aá]s grande|mayor fabricante|l[ií]der)|(largest|leading|biggest|top) (furniture )?(manufacturer|maker|supplier|factory)|n[uú]mero uno|number one|#1", "source": "Playbook v2 (facts only)"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
+select fact_sheet_change('7928a08f-6c84-46fe-b208-56754f71bf2e', 'Never: superlatives', '{"topic": "company", "status": "retired", "value": "Never claim to be the largest, leading or number one.", "forbid_pattern": "(el|la|los) (m[aá]s grande|mayor fabricante|l[ií]der)|(largest|leading|biggest|top) (furniture )?(manufacturer|maker|supplier|factory)|n[uú]mero uno|number one|#1", "source": "Playbook v2 (facts only)"}'::jsonb, 'Santiago', 'Santiago 2026-12-02 01:50 UTC: "Yes" to one locked fact sheet. Initial load = the existing sales pack, with numbers and wording taken from it; no fact changed.')
  where exists (select 1 from clients where id = '7928a08f-6c84-46fe-b208-56754f71bf2e');
 
 -- Santiago's answers to the six open questions (2026-12-02 02:04 UTC).
