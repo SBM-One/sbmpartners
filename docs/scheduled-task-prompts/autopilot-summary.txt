@@ -35,7 +35,8 @@ COMMON RULES (every stage)
   Santa Fe Rústicos"). Never present SBM as the maker or as a new company asking for trust.
 - Language: Mexico = Spanish (below). US = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
-  own daily cap inside the shared cap (autopilot_settings.lang_caps, en = 14).
+  no cap of their own since 2026-12-02 (autopilot_settings.lang_caps is empty; only the ramp caps the day).
+  Market mix: Mexico first, autopilot_settings.market_mix = Mexico 80 / US 20 (Santiago 2026-12-02, "go full in to Mexico").
 - How to write: docs/sales-email-playbook.md is the rulebook for every email (read it in the repo before writing;
   the key rules and templates are copied below). Email format: Spanish, usted, plain text, no links, no images,
   no attachments, no tracking. Ends exactly with:
@@ -70,4 +71,10 @@ SUMMARY STAGE (18:43 weekdays).
    Include: emails sent today (first / follow-ups), replies, calls booked and upcoming, bounces, new buyers found,
    emails queued for tomorrow, by-hand items waiting in the app (LinkedIn/WhatsApp), and anything held or paused.
    Mention open identity reviews and any alert from ops_check. No lists of names unless something needs him.
+   If ops_check returns buyer_waiting, name those buyers (company, one line each): they are waiting on him.
+   Add one line on Mexico vs US: first emails sent today per market, and Mexican companies still never emailed
+   (select count(*) from companies co where co.country = 'MX' and not exists (select 1 from contacts c join
+   outreach_drafts d on d.contact_id = c.id where c.company_id = co.id and d.channel = 'email' and d.status = 'sent')).
+   On Fridays add the week's results by segment (select * from outreach_results_by_segment): replies and positive
+   replies per market and segment, in one or two lines.
 3. Log the run.
