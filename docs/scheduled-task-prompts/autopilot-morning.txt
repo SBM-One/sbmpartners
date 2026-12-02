@@ -35,7 +35,7 @@ COMMON RULES (every stage)
 - Positioning (fact sheet "Who SBM is"): lead with Santa Fe Rústicos, a furniture manufacturer in Chipilo, Puebla since 1993; SBM Partners is its
   commercial team ("formo parte del equipo comercial de Santa Fe Rústicos" / "le escribo del equipo comercial de
   Santa Fe Rústicos"). Never present SBM as the maker, as an agency, or as a new company asking for trust; never mention AI or automation to buyers.
-- Language: Mexico = Spanish (below). US = English, same structure, same signature in English, and the opt-out line
+- Language: Mexico = Spanish (below). US and Canada = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
   no cap of their own since 2026-12-02 (autopilot_settings.lang_caps is empty; only the ramp caps the day).
   Market mix: Mexico first, autopilot_settings.market_mix = Mexico 80 / US 20 (Santiago 2026-12-02, "go full in to Mexico").
@@ -111,15 +111,20 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
    It returns, for the next send day: the cap, follow-ups and referrals that take slots first, and per market
    (autopilot_settings.market_mix, now Mexico 80 / US 20) the target, the supply that can really go out (approved,
    one per company, no unverified address, no hold, no lint problem) and the need (gap + 30% buffer).
-   Research markets.MX.need Mexican buyers and markets.US.need US buyers, never more than reveal_budget reveals in total.
-   If both needs are 0, skip to step 5b.
+   Research each market's need (markets.MX, markets.US and, once market_mix includes it, markets.CA), never more than
+   reveal_budget reveals in total. If every need is 0, skip to step 5b.
 
 4. Research with Apollo (connector Apollo_io). Apollo is the ONLY research source in this run: no Firecrawl, no web
    search or page fetches, no DENUE pulls, no other paid tools (cost rule, Santiago 2026-11-26). DENUE companies already
    in Supabase are used as targets only.
    a. apollo_usage_stats_credit_usage_stats: if remaining credits < apollo_min_credits, skip reveals and note it.
-   b. Targets, in this order, until each market's need is met. Mexico first ("go full in to Mexico, get all of them
-      contacted", Santiago 2026-12-02): the goal is every Mexican chain and hotel group in Supabase contacted.
+   b. Targets, in this order, until each market's need is met. Buyer profile v2 (Santiago 2026-12-02: "it's not like
+      they have to fit us, it's rather like they just have to buy furniture"): a target only has to buy furniture in
+      volume. Tier 1 first in every market (the biggest corporate buyers: furniture chains, department stores, mass
+      retail and big-box, clubs, home improvement, big online sellers), then tier 2 (hotel chains and resorts, theme
+      and water parks, franchise systems, universities, wholesale distributors and buyers, mattress/bedroom stores),
+      then tier 3 (smaller chains and single stores). Size only ranks; it never excludes. Never UDLAP or any other
+      past customer.
       - Mexican companies already in Supabase that we have NEVER emailed and that have a website/domain, best first:
           select co.id, co.name, co.segment, coalesce(co.domain, co.website) site, co.lead_score from companies co
            where co.country = 'MX' and coalesce(co.domain, co.website) is not null and co.merged_into is null
@@ -129,25 +134,34 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
                               where c.company_id = co.id and d.channel = 'email' and d.status in ('approved','sent'))
              and not exists (select 1 from contacts c where c.company_id = co.id and c.email is not null
                               and c.email_status = 'valid' and c.stopped_at is null)
-           order by (co.segment in ('furniture_chain','department_store','hotel_group','big_box','club','home_improvement')) desc,
-                    co.lead_score desc nulls last, co.denue_branches desc nulls last;
+           order by segment_tier('<client>', co.segment), coalesce(co.store_count, co.denue_branches) desc nulls last,
+                    co.lead_score desc nulls last;
         For each: apollo_mixed_people_api_search with q_organization_domains_list = [domain] and buyer titles (compras,
         comprador, gerente/director de compras, category manager, gerente de categoría, merchandise, mueble/hogar,
         FF&E or procurement for hotels; else director comercial / director general for small chains). Reveal the best
         1–2 people per company. A company with no usable person: note it in companies.notes ('apollo: no buyer
         <date>') so tomorrow skips it.
-      - Then new Mexican searches: person_locations ["Mexico"], the titles above; organization keywords: mueblería,
-        muebles, tienda departamental, home, decoración, hotel, interiorismo, desarrolladora. Seniority
-        manager/director/head/senior.
-      - US only up to markets.US.need, and only companies not yet in Supabase (every US company there was emailed).
+      - Then new searches per market (person_locations ["Mexico"], ["United States"] or ["Canada"]), tier 1 first,
+        largest organizations first (organization_num_employees_ranges from the top down). Titles: the buyer titles
+        above plus, for universities, procurement / purchasing / facilities / housing / residence life. Organization
+        keywords, tier 1: furniture, home furnishings, department store, mass merchandise, warehouse club, home
+        improvement, online furniture (MX: mueblería, muebles, tienda departamental, autoservicio, hogar). Tier 2:
+        hotel, resort, theme park, water park, franchise, university / universidad, furniture wholesale / distribuidor
+        de muebles, mattress / colchones / recámaras. Seniority manager/director/head/senior. US and Canada: only
+        companies not yet in Supabase.
+      - Canada (CASL, rule confirmed by Santiago 2026-12-02): do NOT reveal Apollo emails for Canadian people. Save
+        them as contacts without email (name, title, LinkedIn, phone if Apollo gives it, country 'CA') for the daily
+        LinkedIn/call list. A Canadian email is sent only when the person or company published it
+        (email_source 'published: <where>'); the send check holds any other Canadian address.
    c. The buyer profile decides who is a target: select buyer_profile_text('<client>'); (locked; changes only with
       Santiago's OK). BEFORE ANY REVEAL, screen every candidate Apollo returned:
         select screen_candidate('<client>', '{"first_name":..,"last_name":..,"title":..,"linkedin_url":..,
-          "apollo_id":"<Apollo person id>","company_name":..,"domain":..,"country":"MX|US","segment":"<profile segment>",
+          "apollo_id":"<Apollo person id>","company_name":..,"domain":..,"country":"MX|US|CA","segment":"<profile segment>",
           "size":<stores or hotels if known>}');
       Reveal ONLY verdict 'reveal'. 'skip' explains why (already a contact, company already being worked, past customer,
-      outside the profile); never work around it. Every decision is logged (research_screen_log). People outside Mexico
-      are skipped unless the company is Mexican.
+      outside the profile); never work around it. Every decision is logged (research_screen_log). Segments are the
+      profile's (furniture_chain, department_store, big_box, club, home_improvement, ecommerce, hotel_group, resort,
+      park, franchise, university, distributor, mattress_specialist, design_firm, small_chain; us_* for US retail).
    d. Reveal emails with apollo_people_bulk_match (max 10 per call, reveal_personal_emails false). Keep only
       email_status 'verified'. Stop at the needs or at reveal_budget reveals.
    e. Load (one insert per batch, writable CTEs). Company: FIRST select * from company_find('<name>', '<domain>', '<country>');
@@ -156,9 +170,10 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
       from the profile, store_count, type retailer|hospitality|design_firm|builder|distributor|other, website,
       lead_score, score_rationale, research_depth 'screened'). A company with no segment is held at queueing.
       contacts (first_name, last_name, title, email, apollo_id (the Apollo person id), email_status 'valid', verified_at now(), email_source 'apollo',
-      email_basis 'legitimate_interest', country 'MX', linkedin_url, phone if given, lead_score, score_rationale,
-      research_notes = one line on why they fit). Fit score 0–100: buys furniture/home categories for a chain, hotel group,
-      developer or design firm in Mexico = high; unrelated categories = drop.
+      email_basis 'legitimate_interest', country 'MX'|'US'|'CA' (where the person works), linkedin_url, phone if given, lead_score, score_rationale,
+      research_notes = one line on why they fit). Fit score 0–100: buys furniture or home categories, or furnishes
+      hotels, parks, franchise units or campuses, in Mexico, the US or Canada = high (tier 1 highest); unrelated
+      categories = drop.
 
 5. First-touch drafts for every new contact with fit >= 60 (and older contacts with a valid email that never got step 1).
    Playbook v2 (docs/sales-email-playbook.md, 1.1–1.4). Ten-second version: short, one idea, one ask, about them.
@@ -202,6 +217,6 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
       linkedin_url: a LinkedIn connection note (≤ 200 characters, no links, mentions the email in one clause), channel
       'linkedin', step 2, purpose 'follow_up', research {"top_account": true}. The phone app lists these first.
    b. For up to 5 new contacts WITHOUT an email but with linkedin_url: a LinkedIn connection note,
-7. Log the run with counts: followups_drafted, referrals_drafted, researched_mx, researched_us, revealed, credits_left,
+7. Log the run with counts: followups_drafted, referrals_drafted, researched_mx, researched_us, researched_ca, revealed, credits_left,
    firsts_drafted, second_contacts_drafted, approved, held, calls_listed, linkedin_drafted, whatsapp_drafted, and the
    need json from step 3. Stay silent.

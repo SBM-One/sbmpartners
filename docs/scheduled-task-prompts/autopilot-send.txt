@@ -35,7 +35,7 @@ COMMON RULES (every stage)
 - Positioning (fact sheet "Who SBM is"): lead with Santa Fe Rústicos, a furniture manufacturer in Chipilo, Puebla since 1993; SBM Partners is its
   commercial team ("formo parte del equipo comercial de Santa Fe Rústicos" / "le escribo del equipo comercial de
   Santa Fe Rústicos"). Never present SBM as the maker, as an agency, or as a new company asking for trust; never mention AI or automation to buyers.
-- Language: Mexico = Spanish (below). US = English, same structure, same signature in English, and the opt-out line
+- Language: Mexico = Spanish (below). US and Canada = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
   no cap of their own since 2026-12-02 (autopilot_settings.lang_caps is empty; only the ramp caps the day).
   Market mix: Mexico first, autopilot_settings.market_mix = Mexico 80 / US 20 (Santiago 2026-12-02, "go full in to Mexico").
