@@ -118,7 +118,8 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
      it past the company hold; never set it on any other draft. Then autopilot_approve.
 
 3. How many new buyers to research today. select autopilot_research_need('<client>');
-   It returns, for the next send day: the cap, follow-ups and referrals that take slots first, and per market
+   It returns, for the next send day: the cap, referrals that take slots first (follow-ups no longer reserve slots: Santiago 2026-12-02, NEW outreach
+   fills the whole cap and follow-ups only use what is left), and per market
    (autopilot_settings.market_mix, now Mexico 80 / US 20) the target, the supply that can really go out (approved,
    one per company, no unverified address, no hold, no lint problem) and the need (gap + 30% buffer).
    Research each market's need (markets.MX, markets.US and, once market_mix includes it, markets.CA), never more than
@@ -247,8 +248,9 @@ SEND STAGE (5 times a day, 9:20–16:20 weekdays): send what the queue allows, t
    Not found → select autopilot_reconcile_not_sent('<id>', 'Not in Gmail Sent at <time>').
    Never resend before this is done; while anything stays unconfirmed, the send check refuses all new sends.
 
-2. Batch size. The queue is already in sending order (follow-ups, then referral emails, then first emails mixing
-   Mexico and the US by market_mix, best fit first); keep that order. select slots from autopilot_send_queue limit 1. runs_left = send runs left today including this one
+2. Batch size. The queue is already in sending order (replies, then referral emails, then NEW first emails mixing
+   Mexico and the US by market_mix, best fit first, and follow-ups LAST: Santiago 2026-12-02, new outreach fills
+   the cap first and follow-ups only use what is left); keep that order. select slots from autopilot_send_queue limit 1. runs_left = send runs left today including this one
    (9:20, 11:20, 13:20, 15:20, 16:20). batch = ceil(slots / runs_left). Take rows: select * from autopilot_send_queue
    where n <= batch order by n.
 
