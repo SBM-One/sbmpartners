@@ -36,9 +36,10 @@ strong each one is. Part 3 is the standing business rules that override everythi
    no tracking. Positive tone. In Spanish: usted, "Estimado/Estimada", "Saludos cordiales". No hype words
    ("innovador", "líder", "solución integral", "game-changer"), no percentages or ROI claims. (A for simple language;
    B for the rest.)
-9. **Three messages, then stop.** First email, follow-up 1 after 3 business days, follow-up 2 after 7 business days,
-   all in the same thread. Each follow-up adds ONE new reason; never "just following up", "¿pudo ver mi correo?",
-   "thoughts?" or "I never heard back". (B.)
+9. **One cold email per person; no automatic follow-ups** (Santiago 2026-12-02: "I said no follow ups"). Each day's
+   capacity goes to NEW buyers. A second person at the same company may get their own first email under the account
+   rules. Replies from buyers are answered fast (rule 10). The follow-up templates below are kept for reference only.
+   (Earlier rule: three messages, then stop. Source B.)
 10. **After a reply: fast, direct, and always end with the next step.** Answer what they asked in the first line,
     then what helps them decide, then one concrete next step. Every later email moves the deal one step (call,
     quote, samples, visit, first order). No closing tricks, no deadlines, no pressure. (A for speed; B for structure

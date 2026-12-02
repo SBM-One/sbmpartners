@@ -38,8 +38,8 @@ COMMON RULES (every stage)
 - Language: Mexico = Spanish (below). US and Canada = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
   no cap of their own since 2026-12-02 (autopilot_settings.lang_caps is empty). CAPS (Santiago 2026-12-02): the ramp
-  cap counts NEW first emails only (referral first emails included); follow-ups have a separate ceiling of
-  ceil(cap x autopilot_settings.followup_cap_pct, now 0.5); replies to buyers who wrote back are never capped.
+  cap counts NEW first emails only (referral first emails included); follow-ups are OFF (Santiago 2026-12-02: no automatic
+  follow-ups; followup_cap_pct=0, max_steps=1); replies to buyers who wrote back are never capped.
   Bounce and spam auto-pauses (autopilot_guard) still stop everything.
   Market mix: Mexico first, autopilot_settings.market_mix = Mexico 80 / US 20 (Santiago 2026-12-02, "go full in to Mexico").
 - How to write: docs/sales-email-playbook.md is the rulebook for every email (read it in the repo before writing;

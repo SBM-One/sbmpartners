@@ -38,8 +38,8 @@ COMMON RULES (every stage)
 - Language: Mexico = Spanish (below). US and Canada = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
   no cap of their own since 2026-12-02 (autopilot_settings.lang_caps is empty). CAPS (Santiago 2026-12-02): the ramp
-  cap counts NEW first emails only (referral first emails included); follow-ups have a separate ceiling of
-  ceil(cap x autopilot_settings.followup_cap_pct, now 0.5); replies to buyers who wrote back are never capped.
+  cap counts NEW first emails only (referral first emails included); follow-ups are OFF (Santiago 2026-12-02: no automatic
+  follow-ups; followup_cap_pct=0, max_steps=1); replies to buyers who wrote back are never capped.
   Bounce and spam auto-pauses (autopilot_guard) still stop everything.
   Market mix: Mexico first, autopilot_settings.market_mix = Mexico 80 / US 20 (Santiago 2026-12-02, "go full in to Mexico").
 - How to write: docs/sales-email-playbook.md is the rulebook for every email (read it in the repo before writing;
@@ -73,7 +73,10 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
 1. Guard. select autopilot_guard('<client>'); select autopilot_health('<client>').
    If paused: log the run (ok=true, note 'paused') and stop.
 
-2. Follow-ups due. select * from autopilot_due_followups('<client>').
+2. Follow-ups due. NO AUTOMATIC FOLLOW-UPS (Santiago 2026-12-02: "I said no follow ups"; max_steps=1, followup_cap_pct=0).
+   Never write a step 2 or 3 draft. autopilot_due_followups returns nothing; if it ever returns rows, write nothing, log it
+   and tell Santiago in one line. The text below is kept only for reference.
+   select * from autopilot_due_followups('<client>').
    For each row write follow-up step next_step (2 or 3) in Spanish:
    (Playbook v2. Body = text between greeting and ask, inclusive; opt-out line and signature not counted.)
    - step 2 (body 40–80 words), 3 business days after the first email: "Buen día, <Nombre>:\n\nEspero que se
