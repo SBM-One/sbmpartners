@@ -36,9 +36,10 @@ strong each one is. Part 3 is the standing business rules that override everythi
    no tracking. Positive tone. In Spanish: usted, "Estimado/Estimada", "Saludos cordiales". No hype words
    ("innovador", "líder", "solución integral", "game-changer"), no percentages or ROI claims. (A for simple language;
    B for the rest.)
-9. **Three messages, then stop.** First email, follow-up 1 after 3 business days, follow-up 2 after 7 business days,
-   all in the same thread. Each follow-up adds ONE new reason; never "just following up", "¿pudo ver mi correo?",
-   "thoughts?" or "I never heard back". (B.)
+9. **One cold email per person; no automatic follow-ups** (Santiago 2026-12-02: "I said no follow ups"). Each day's
+   capacity goes to NEW buyers. A second person at the same company may get their own first email under the account
+   rules. Replies from buyers are answered fast (rule 10). The follow-up templates below are kept for reference only.
+   (Earlier rule: three messages, then stop. Source B.)
 10. **After a reply: fast, direct, and always end with the next step.** Answer what they asked in the first line,
     then what helps them decide, then one concrete next step. Every later email moves the deal one step (call,
     quote, samples, visit, first order). No closing tricks, no deadlines, no pressure. (A for speed; B for structure
@@ -61,9 +62,10 @@ strong each one is. Part 3 is the standing business rules that override everythi
 | Hotel group / developer / designer | made to the project's design (headboards, nightstands, wardrobes, consoles, common areas); samples in 30 days; plant visits welcome |
 | Rustic / Mexican-style concept | rustic solid-wood line made in Puebla; private label |
 
-Use only items with status `client_stated` or `confirmed` in `sales_pack_items`. Items marked `conflict` or
-`missing` are never used (today: monthly volume and spare capacity, Mexican minimum and MXN 175,000, freight,
-delivery cities, price range, "FTC", price list, corporate presentation, photos). The catalogue is available since
+Every fact, number and wording comes from the locked fact sheet, read fresh for each batch:
+`select fact_sheet('<client>')` (USE / NEVER SAY / OPEN; migration 0020, docs/fact-sheet.md). OPEN items are never
+stated: say Santiago will confirm on a short call. The send check holds any draft with a number not on the sheet, an
+OPEN fact or a NEVER SAY claim. The sheet changes only with Santiago's OK. The catalogue is available since
 2026-12-01 (see 1.10).
 
 ### 1.4 Templates: first email
@@ -317,7 +319,7 @@ Gmail draft goes without the file, and the subject of the app copy starts with `
 - [ ] First email body 50 to 90 words; follow-up 40 to 80; answer under 150.
 - [ ] One ask. Cold: interest or right person. After a reply: specific dates or one specific request.
 - [ ] One true line about them. Their name in the greeting, their company in the subject.
-- [ ] At most two proof points, all from `sales_pack_items` with status `client_stated`/`confirmed`.
+- [ ] At most two proof points, all from the fact sheet's USE section, in its wording.
 - [ ] No past customer named or hinted at. No prices, minimums for Mexico, freight or capacity numbers.
 - [ ] No links, images or attachments in cold emails. No "Re:" on a first email.
 - [ ] In replies, the catalogue in the buyer's language (ES for Mexico, EN for the U.S.); never the corporate presentation.
@@ -492,7 +494,8 @@ numbers as hints. Update this file when the data says something; record the date
   we include it in Mexican cold emails too.
 - Spanish for Mexico, English for the U.S.
 - No WhatsApp to anyone already emailed, nor to anyone at a company we emailed; WhatsApp only with a recorded opt-in.
-- Facts only from `sales_pack_items` with status `client_stated` or `confirmed`. Never invent numbers, clients,
-  certifications or prices.
-- SBM Partners is Santa Fe Rústicos' commercial team; never present SBM as the maker.
+- Facts only from the locked fact sheet (`fact_sheet(client)`, USE section). Never invent numbers, clients,
+  certifications or prices. The sheet changes only with Santiago's OK.
+- SBM Partners is Santa Fe Rústicos' commercial team; never present SBM as the maker or as an agency, and never talk
+  about AI or automation to buyers.
 - Sender: Santiago Bonilla Madrid, SBM Partners, from santiago@sbmpartners.net.

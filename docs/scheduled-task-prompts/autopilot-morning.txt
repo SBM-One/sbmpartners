@@ -20,22 +20,28 @@ COMMON RULES (every stage)
   autopilot paused itself, a buyer question only he can answer, the end-of-day summary, or something broken that needs
   him. Buyer replies are reported by the reply monitor thread; do not repeat them. Otherwise end the run with
   no_reply_needed. Keep each post under 60 words, plain English, no ids.
-- Facts about the factory come ONLY from the sales pack: select topic, item, value, status, note from sales_pack_items
-  where client_id = '<client>'. Use only items with status 'client_stated' or 'confirmed'. Items with status 'conflict'
-  or 'missing' are NEVER used (today: monthly volume / spare capacity numbers, Mexican minimum order and MXN 175,000,
-  freight and delivery cities, the price range, "FTC"; the price list, the corporate presentation and photos are
-  missing). The catalogue IS available since 2026-12-01: Spanish file for Mexico, English file for the US
-  (docs/sales-email-playbook.md 1.10); attach it only in replies, never in cold emails. The corporate presentation
-  must NEVER be sent or offered (it names past customers). The copy check
-  (sales_pack_blockers, inside autopilot_approve and the send check) holds drafts that use them anyway.
-  Never invent numbers, clients, certifications or prices. Never offer the price list or the corporate presentation. NEVER name any company in autopilot_settings.past_customers, nor hint at them
+- Facts come ONLY from the locked fact sheet. At the start of every run that writes or checks a message, read it
+  fresh: select fact_sheet('<client>'); Never reuse facts remembered from an earlier run or written in this prompt.
+  Use only the USE facts, in their ES/EN wording, and only their numbers. Never state anything under NEVER SAY or OPEN;
+  when a buyer asks about an OPEN item, say Santiago will confirm it on a short call. The catalogue goes only in
+  replies (Spanish file for Mexico, English for the US, attached by Santiago); the corporate presentation is never sent
+  or offered (it names past customers). A true fact about the buyer may carry its own number only if it is saved in
+  the draft's research (research.buyer_fact) first. The sheet changes ONLY with Santiago's OK, through
+  fact_sheet_change(client, item, changes, 'Santiago', '<his words>'); direct edits are refused. If a run learns a new
+  fact or finds a sheet fact wrong, tell Santiago and do not use it until he approves.
+  The check (sales_pack_blockers, inside autopilot_approve and the send check) holds any draft with a number not on the
+  sheet, an OPEN fact, or a NEVER SAY claim. NEVER name any company in autopilot_settings.past_customers, nor hint at them
   ("big US chains" is fine; names are not).
-- Positioning: lead with Santa Fe Rústicos, a furniture manufacturer in Chipilo, Puebla since 1993; SBM Partners is its
+- Positioning (fact sheet "Who SBM is"): lead with Santa Fe Rústicos, a furniture manufacturer in Chipilo, Puebla since 1993; SBM Partners is its
   commercial team ("formo parte del equipo comercial de Santa Fe Rústicos" / "le escribo del equipo comercial de
-  Santa Fe Rústicos"). Never present SBM as the maker or as a new company asking for trust.
-- Language: Mexico = Spanish (below). US = English, same structure, same signature in English, and the opt-out line
+  Santa Fe Rústicos"). Never present SBM as the maker, as an agency, or as a new company asking for trust; never mention AI or automation to buyers.
+- Language: Mexico = Spanish (below). US and Canada = English, same structure, same signature in English, and the opt-out line
   "If you'd rather not hear from me again, just reply \"unsubscribe\" and I won't write again." English emails have their
-  own daily cap inside the shared cap (autopilot_settings.lang_caps, en = 14).
+  no cap of their own since 2026-12-02 (autopilot_settings.lang_caps is empty). CAPS (Santiago 2026-12-02): the ramp
+  cap counts NEW first emails only (referral first emails included); follow-ups are OFF (Santiago 2026-12-02: no automatic
+  follow-ups; followup_cap_pct=0, max_steps=1); replies to buyers who wrote back are never capped.
+  Bounce and spam auto-pauses (autopilot_guard) still stop everything.
+  Market mix: Mexico first, autopilot_settings.market_mix = Mexico 80 / US 20 (Santiago 2026-12-02, "go full in to Mexico").
 - How to write: docs/sales-email-playbook.md is the rulebook for every email (read it in the repo before writing;
   the key rules and templates are copied below). Email format: Spanish, usted, plain text, no links, no images,
   no attachments, no tracking. Ends exactly with:
@@ -67,7 +73,10 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
 1. Guard. select autopilot_guard('<client>'); select autopilot_health('<client>').
    If paused: log the run (ok=true, note 'paused') and stop.
 
-2. Follow-ups due. select * from autopilot_due_followups('<client>').
+2. Follow-ups due. NO AUTOMATIC FOLLOW-UPS (Santiago 2026-12-02: "I said no follow ups"; max_steps=1, followup_cap_pct=0).
+   Never write a step 2 or 3 draft. autopilot_due_followups returns nothing; if it ever returns rows, write nothing, log it
+   and tell Santiago in one line. The text below is kept only for reference.
+   select * from autopilot_due_followups('<client>').
    For each row write follow-up step next_step (2 or 3) in Spanish:
    (Playbook v2. Body = text between greeting and ask, inclusive; opt-out line and signature not counted.)
    - step 2 (body 40–80 words), 3 business days after the first email: "Buen día, <Nombre>:\n\nEspero que se
@@ -88,32 +97,90 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
    subject = 'Re: ' || first_subject, body, gmail_thread_id, in_reply_to = message_id,
    playbook_used '["autopilot","playbook-v2"]', research jsonb {"followup_of": first_sent_on}. Then autopilot_approve.
 
-3. How many new buyers to research today.
-   need = autopilot_cap_today + 10 (buffer) − approved first-touch emails not yet sent − follow-ups due in the next 2 business days.
-   If need <= 0 skip to step 6. Cap need at apollo_daily_reveals.
+2b. Referrals (fast lane, before anything else new). select * from autopilot_referrals_open('<client>').
+   Every person a buyer pointed us to gets a referral first email in THIS run, so it leaves in the first send run.
+   - No referred_contact_id: insert the contact (company_id, first/last name from the referral text, email = referred_email,
+     email_status 'valid', verified_at now(), email_source 'referral', email_basis 'legitimate_interest',
+     research_notes 'Referred by <referrer_name> (<category>) on <date>').
+   - Draft (playbook referral email template, "Referral email", 40–70 words, buyer's language):
+     wrong_person / other: subject "<Nombre del referente> me sugirió escribirle" (EN "<Referrer> suggested I reach out").
+     out_of_office (the auto-reply named them for urgent matters): subject "Muebles de madera para <Empresa>", first line
+       "Escribí a <referente> y su respuesta automática indica que usted ve estos temas en su ausencia." (EN "I wrote to
+       <Referrer>, and their auto-reply pointed me to you while they're away."). Never claim they recommended us.
+     Then the referral body: who we are in one line, private label, "¿Le parece una llamada breve cuando le acomode?",
+     opt-out and signature from COMMON.
+   - Insert purpose 'first', step 1, playbook_used '["autopilot","playbook-v2","referral"]' (+ "lang:en"), research
+     {"referral_from": "<referrer_name>", "referral_interaction": "<interaction_id>"}. The referral_from key is what lets
+     it past the company hold; never set it on any other draft. Then autopilot_approve.
+
+3. How many new buyers to research today. select autopilot_research_need('<client>');
+   It returns, for the next send day: the cap, referrals that take slots first (follow-ups no longer reserve slots: Santiago 2026-12-02, NEW outreach
+   fills the whole cap and follow-ups only use what is left), and per market
+   (autopilot_settings.market_mix, now Mexico 80 / US 20) the target, the supply that can really go out (approved,
+   one per company, no unverified address, no hold, no lint problem) and the need (gap + 30% buffer).
+   Research each market's need (markets.MX, markets.US and, once market_mix includes it, markets.CA), never more than
+   reveal_budget reveals in total. If every need is 0, skip to step 5b.
 
 4. Research with Apollo (connector Apollo_io). Apollo is the ONLY research source in this run: no Firecrawl, no web
    search or page fetches, no DENUE pulls, no other paid tools (cost rule, Santiago 2026-11-26). DENUE companies already
    in Supabase are used as targets only.
    a. apollo_usage_stats_credit_usage_stats: if remaining credits < apollo_min_credits, skip reveals and note it.
-   b. Targets, in this order, until need is met:
-      - Companies already in Supabase with country 'MX', lead_score >= 50 (or DENUE chains with 5+ branches), a known
-        website/domain, and no contact we can email (no contact with email, or only generic inboxes). Use
-        apollo_mixed_people_api_search with q_organization_domains_list = [domain] and buyer titles.
-      - New searches: person_locations ["Mexico"], titles like comprador, compras, gerente de compras, director de compras,
-        category manager, gerente de categoría, jefe de compras muebles, merchandise manager, buyer furniture/home,
-        procurement hotel, FF&E; organization keywords: mueblería, muebles, tienda departamental, home, decoración,
-        hotel, interiorismo, desarrolladora. Seniority manager/director/head/senior.
-   c. Skip: furniture MANUFACTURERS (competitors), the past-customer companies, people already in contacts (match email,
-      linkedin_url, or first+last name at the same company), people outside Mexico unless the company is Mexican.
+   b. Targets, in this order, until each market's need is met. Buyer profile v2 (Santiago 2026-12-02: "it's not like
+      they have to fit us, it's rather like they just have to buy furniture"): a target only has to buy furniture in
+      volume. Tier 1 first in every market (the biggest corporate buyers: furniture chains, department stores, mass
+      retail and big-box, clubs, home improvement, big online sellers), then tier 2 (hotel chains and resorts, theme
+      and water parks, franchise systems, universities, wholesale distributors and buyers, mattress/bedroom stores),
+      then tier 3 (smaller chains and single stores). Size only ranks; it never excludes. Never UDLAP or any other
+      past customer.
+      - Mexican companies already in Supabase that we have NEVER emailed and that have a website/domain, best first:
+          select co.id, co.name, co.segment, coalesce(co.domain, co.website) site, co.lead_score from companies co
+           where co.country = 'MX' and coalesce(co.domain, co.website) is not null and co.merged_into is null
+             and coalesce(co.hold_reason, '') !~* '^\s*(drop|low fit|mall/real-estate|probably a brand|duplicate of)'
+             and cardinality(profile_blockers('<client>', co.country, co.segment, coalesce(co.store_count, co.denue_branches), null, co.name)) = 0
+             and not exists (select 1 from contacts c join outreach_drafts d on d.contact_id = c.id
+                              where c.company_id = co.id and d.channel = 'email' and d.status in ('approved','sent'))
+             and not exists (select 1 from contacts c where c.company_id = co.id and c.email is not null
+                              and c.email_status = 'valid' and c.stopped_at is null)
+           order by segment_tier('<client>', co.segment), coalesce(co.store_count, co.denue_branches) desc nulls last,
+                    co.lead_score desc nulls last;
+        For each: apollo_mixed_people_api_search with q_organization_domains_list = [domain] and buyer titles (compras,
+        comprador, gerente/director de compras, category manager, gerente de categoría, merchandise, mueble/hogar,
+        FF&E or procurement for hotels; else director comercial / director general for small chains). Reveal the best
+        1–2 people per company. A company with no usable person: note it in companies.notes ('apollo: no buyer
+        <date>') so tomorrow skips it.
+      - Then new searches per market (person_locations ["Mexico"], ["United States"] or ["Canada"]), tier 1 first,
+        largest organizations first (organization_num_employees_ranges from the top down). Titles: the buyer titles
+        above plus, for universities, procurement / purchasing / facilities / housing / residence life. Organization
+        keywords, tier 1: furniture, home furnishings, department store, mass merchandise, warehouse club, home
+        improvement, online furniture (MX: mueblería, muebles, tienda departamental, autoservicio, hogar). Tier 2:
+        hotel, resort, theme park, water park, franchise, university / universidad, furniture wholesale / distribuidor
+        de muebles, mattress / colchones / recámaras. Seniority manager/director/head/senior. US and Canada: only
+        companies not yet in Supabase.
+      - Canada (CASL, rule confirmed by Santiago 2026-12-02): do NOT reveal Apollo emails for Canadian people. Save
+        them as contacts without email (name, title, LinkedIn, phone if Apollo gives it, country 'CA') for the daily
+        LinkedIn/call list. A Canadian email is sent only when the person or company published it
+        (email_source 'published: <where>'); the send check holds any other Canadian address.
+   c. The buyer profile decides who is a target: select buyer_profile_text('<client>'); (locked; changes only with
+      Santiago's OK). BEFORE ANY REVEAL, screen every candidate Apollo returned:
+        select screen_candidate('<client>', '{"first_name":..,"last_name":..,"title":..,"linkedin_url":..,
+          "apollo_id":"<Apollo person id>","company_name":..,"domain":..,"country":"MX|US|CA","segment":"<profile segment>",
+          "size":<stores or hotels if known>}');
+      Reveal ONLY verdict 'reveal'. 'skip' explains why (already a contact, company already being worked, past customer,
+      outside the profile); never work around it. Every decision is logged (research_screen_log). Segments are the
+      profile's (furniture_chain, department_store, big_box, club, home_improvement, ecommerce, hotel_group, resort,
+      park, franchise, university, distributor, mattress_specialist, design_firm, small_chain; us_* for US retail).
    d. Reveal emails with apollo_people_bulk_match (max 10 per call, reveal_personal_emails false). Keep only
-      email_status 'verified'. Stop at need or at apollo_daily_reveals reveals.
-   e. Load (one insert per batch, writable CTEs): companies (name, country 'MX', type retailer|hospitality|design_firm|
-      builder|distributor|other, website, lead_score, score_rationale, research_depth 'screened') if not existing;
-      contacts (first_name, last_name, title, email, email_status 'valid', verified_at now(), email_source 'apollo',
-      email_basis 'legitimate_interest', country 'MX', linkedin_url, phone if given, lead_score, score_rationale,
-      research_notes = one line on why they fit). Fit score 0–100: buys furniture/home categories for a chain, hotel group,
-      developer or design firm in Mexico = high; unrelated categories = drop.
+      email_status 'verified'. Stop at the needs or at reveal_budget reveals.
+   e. Load (one insert per batch, writable CTEs). Company: FIRST select * from company_find('<name>', '<domain>', '<country>');
+      if it returns a company, use that id (never create a second record for the same buying organisation; add a new
+      domain to company_domains instead). Only if it returns nothing, insert companies (name, domain, country, segment
+      from the profile, store_count, type retailer|hospitality|design_firm|builder|distributor|other, website,
+      lead_score, score_rationale, research_depth 'screened'). A company with no segment is held at queueing.
+      contacts (first_name, last_name, title, email, apollo_id (the Apollo person id), email_status 'valid', verified_at now(), email_source 'apollo',
+      email_basis 'legitimate_interest', country 'MX'|'US'|'CA' (where the person works), linkedin_url, phone if given, lead_score, score_rationale,
+      research_notes = one line on why they fit). Fit score 0–100: buys furniture or home categories, or furnishes
+      hotels, parks, franchise units or campuses, in Mexico, the US or Canada = high (tier 1 highest); unrelated
+      categories = drop.
 
 5. First-touch drafts for every new contact with fit >= 60 (and older contacts with a valid email that never got step 1).
    Playbook v2 (docs/sales-email-playbook.md, 1.1–1.4). Ten-second version: short, one idea, one ask, about them.
@@ -138,16 +205,25 @@ MORNING STAGE (7:37 weekdays): follow-ups, research, first-touch drafts.
      pointer." Do NOT ask for "15 minutos esta semana o la próxima" in a first email.
    - The standard ending from COMMON.
    Insert purpose 'first', step 1, playbook_used '["autopilot","playbook-v2"]' (plus "lang:en" for English), research
-   jsonb with apollo person id and the facts used.
+   jsonb with apollo person id, fact_sheet_version (from fact_sheet), facts_used (sheet item names) and buyer_fact
+   (the Apollo/Supabase text behind the sentence about them; a number about them is allowed only if it is in there).
    Then autopilot_approve. Do not write a second first-touch for a contact who already has one (any status but rejected).
 
-6. By-hand list (phone app). For up to 5 new contacts WITHOUT an email but with linkedin_url: a LinkedIn connection note,
-   ≤ 200 characters, channel 'linkedin', step 1, purpose 'first', pending_review. WhatsApp: only for buyers who have
-   NEVER been emailed (nor anyone at their company), have a WhatsApp/mobile number AND a recorded opt-in
-   (contacts.whatsapp_opt_in_at not null, whatsapp_opt_out_at null; Santiago records it in the phone app with where it
-   can be checked). Max 3 a day, channel 'other', subject 'WhatsApp +52…' (number), ≤ 350 characters.
-   In the phone app, "Open WhatsApp/LinkedIn" only marks the message as prepared; it counts as sent only when Santiago
-   taps "Yes, sent". A prepared message blocks any second message to that buyer on that channel.
+5b. Second person at a silent company (Santiago 2026-12-02). select * from autopilot_next_contacts('<client>');
+   Each row is a company whose first person got no answer for 10+ business days (at most 2 people per company in 30
+   days). Write a normal first email to the person in the row (step 5 rules; do not mention the colleague we wrote to),
+   Mexico rows first, as many as the morning's need leaves room for. Then autopilot_approve (account_blockers re-checks
+   the rule; a held draft stays held).
 
-7. Log the run with counts: followups_drafted, researched, revealed, credits_left, firsts_drafted, approved, held,
-   linkedin_drafted, whatsapp_drafted. Stay silent.
+6. By-hand list (phone app).
+   a. Top accounts first (Santiago 2026-12-02: yes). select * from autopilot_top_accounts('<client>');
+      Up to 3 rows with suggest = 'call': a call draft, channel 'call', step 2, purpose 'follow_up', status
+      'pending_review', subject 'Llamada <call_number>', research {"top_account": true}, body = a 4-line call opener in
+      Spanish: who Santiago is (equipo comercial de Santa Fe Rústicos), "le escribí el <día> a <nombre>", ask for the
+      person who buys furniture, one proof point, ask for a short call or the right person's email. Up to 5 rows with a
+      linkedin_url: a LinkedIn connection note (≤ 200 characters, no links, mentions the email in one clause), channel
+      'linkedin', step 2, purpose 'follow_up', research {"top_account": true}. The phone app lists these first.
+   b. For up to 5 new contacts WITHOUT an email but with linkedin_url: a LinkedIn connection note,
+7. Log the run with counts: followups_drafted, referrals_drafted, researched_mx, researched_us, researched_ca, revealed, credits_left,
+   firsts_drafted, second_contacts_drafted, approved, held, calls_listed, linkedin_drafted, whatsapp_drafted, and the
+   need json from step 3. Stay silent.
