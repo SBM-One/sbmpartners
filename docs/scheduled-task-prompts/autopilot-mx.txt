@@ -24,6 +24,12 @@ PART A — READ THE .MX INBOX (every run). Follow reply-monitor.txt steps 1–4 
 - Step 6: real buyer reply or identity review → one short post_message in this thread (who, company, one line, what happens next).
 
 PART B — SEND (only runs that start between 9:00 and 12:59 CDMX: the 9:45, 10:45, 11:45, 12:45 runs).
+0. DKIM gate (Santiago 2026-12-08: "turn on DKIM first, then send"). Until a test shows DKIM d=sbmpartners.com.mx:
+   send a one-line test from Gmail_63d33983 to santiago@sbmpartners.net (subject "Prueba DKIM .com.mx"), wait ~20 s,
+   read it in Gmail_98645a51 with get_message RAW, base64-decode, and check Authentication-Results. Pass only if
+   "dkim=pass header.i=@sbmpartners.com.mx" (not ...gappssmtp.com). Not passing → skip Part B (no post; Santiago knows).
+   Once it passes: post one line "DKIM is on; sending today's .mx emails now", and change this step's first line to
+   "DKIM gate PASSED <date>" so later runs skip it.
 1. Guard: select mailbox_guard('<MX>'). A reason back = .mx just paused itself: post "The .mx inbox paused itself: <reason>.
    .net keeps sending. Nothing more goes from .mx until you say resume." and skip Part B. If mailboxes.paused is already true
    or ops_state.paused is true: skip Part B silently. (Santiago resumes .mx with: select mailbox_resume('<MX>', 'Santiago').)

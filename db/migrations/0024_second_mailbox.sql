@@ -447,3 +447,8 @@ create or replace view autopilot_send_queue as
     row_number() OVER (PARTITION BY client_id ORDER BY n0) AS n,
     lang, market
    FROM f;
+
+-- .mx scheduled runs log as stage 'mx' (added live 2026-12-08 14:46 UTC).
+alter table autopilot_runs drop constraint autopilot_runs_stage_check;
+alter table autopilot_runs add constraint autopilot_runs_stage_check
+  check (stage = any (array['research','draft','send','followup','replies','booking','summary','guard','mx']));
