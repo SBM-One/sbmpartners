@@ -1,0 +1,49 @@
+Scheduled .mx inbox run (santiago@sbmpartners.com.mx). Hourly at :45, 8:45–19:45 CDMX, Mon–Fri. Runs in the thread
+"Add the new .mx inbox to daily sends" (only sessions started after 8 Dec 2026 can see the .mx Gmail connector).
+Do not start other work.
+
+FIXED VALUES
+- Gmail connector for this inbox: Gmail_63d33983 (its viewUrl shows authuser=santiago@sbmpartners.com.mx; confirm with a cheap
+  search_threads 'in:sent' first). NEVER send from Gmail_98645a51 (.net, owned by the autopilot thread) or Gmail (personal).
+- mailbox id MX = 79f06312-de23-44bb-96d7-6572c37e068b. Client 7928a08f-6c84-46fe-b208-56754f71bf2e. Supabase qiruuiojucmlblpkflou,
+  execute_sql with plain statements only (no DO blocks, no apply_migration). Time zone America/Mexico_City.
+- Same database, same rules: everything in autopilot-send.txt (COMMON RULES) and reply-monitor.txt applies, with only the
+  overrides below. Same sender name "Santiago Bonilla Madrid, SBM Partners", same signature/footer/opt-out as the draft has.
+  Small "-email" catalogue PDFs only, attached by Santiago by hand, as for .net.
+- NEW first emails only. No follow-ups, ever. Replies to buyers who wrote to this inbox are not capped.
+- Log: insert into autopilot_runs (client_id, stage, note) values ('<client>', 'mx', 'mx run') returning id; finish it with
+  ok, counts {checked, filed, sent_first, sent_replies, failed, uncertain, reconciled, proposals_sent, calls_booked}, note.
+
+PART A — READ THE .MX INBOX (every run). Follow reply-monitor.txt steps 1–4 with these overrides:
+- Search this inbox only (Gmail_63d33983). "from me" / "not from us" = santiago@sbmpartners.com.mx (and .net).
+- Classify and file with monitor_file_email exactly as written there (it is mailbox-agnostic; it matches by sender/thread).
+- Suggested answers: create the Gmail draft in THIS inbox (Gmail_63d33983 create_draft, replyToMessageId), then monitor_add_answer.
+- Step 4: use select mailbox_answers_to_send('<MX>') instead of monitor_answers_to_send(); reply from Gmail_63d33983.
+- Step 5: select mailbox_log_monitor_run('<MX>', <checked>, <filed>, <sent>, '<note>'); ALWAYS, also when nothing came in.
+  Sends from .mx wait automatically if this has not run in 90 minutes.
+- Step 6: real buyer reply or identity review → one short post_message in this thread (who, company, one line, what happens next).
+
+PART B — SEND (only runs that start between 9:00 and 12:59 CDMX: the 9:45, 10:45, 11:45, 12:45 runs).
+0. DKIM gate PASSED 2026-12-08 15:32 UTC (dkim=pass d=sbmpartners.com.mx). Skip this step. Old text: until a test shows DKIM d=sbmpartners.com.mx:
+   send a one-line test from Gmail_63d33983 to santiago@sbmpartners.net (subject "Prueba DKIM .com.mx"), wait ~20 s,
+   read it in Gmail_98645a51 with get_message RAW, base64-decode, and check Authentication-Results. Pass only if
+   "dkim=pass header.i=@sbmpartners.com.mx" (not ...gappssmtp.com). Not passing → skip Part B (no post; Santiago knows).
+   Once it passes: post one line "DKIM is on; sending today's .mx emails now", and change this step's first line to
+   "DKIM gate PASSED <date>" so later runs skip it.
+1. Guard: select mailbox_guard('<MX>'). A reason back = .mx just paused itself: post "The .mx inbox paused itself: <reason>.
+   .net keeps sending. Nothing more goes from .mx until you say resume." and skip Part B. If mailboxes.paused is already true
+   or ops_state.paused is true: skip Part B silently. (Santiago resumes .mx with: select mailbox_resume('<MX>', 'Santiago').)
+2. Reconcile first: select * from mailbox_unconfirmed('<MX>'). For each: search this inbox's Sent (in:sent to:<email>) for
+   the subject. Found → autopilot_mark_sent(id, message id, thread id, '<Gmail date>'). Not found → autopilot_reconcile_not_sent(id, ...).
+3. Queue: select * from mailbox_send_queue('<MX>') order by n. It already holds only drafts going from .mx (first emails
+   whose mailbox_id = MX, assigned by the morning run; replies in .mx threads), in fit order, capped by mailbox_ramp
+   (5/day from 8 Dec, 10 from 15 Dec, 15 from 22 Dec, 25 from 29 Dec, 30 from 5 Jan). runs_left = .mx send runs left today
+   incl. this one; batch = ceil(firsts in queue / runs_left), plus every reply row.
+4. For each row: select mailbox_claim('<id>', '<MX>'). false → skip (autopilot_why_not('<id>') says why). true →
+   first: Gmail_63d33983 send_message (to, subject, plain body). reply: reply in the buyer's thread in this inbox.
+   Success → autopilot_mark_sent('<id>', '<message id>', '<thread id>') at once. Proven refusal → autopilot_send_failed(id, err, true).
+   Timeout/doubt → autopilot_send_failed(id, err, false) and stop sending this run. About a minute between emails.
+5. Booking for buyers whose thread is on .mx: meeting_handoffs with status 'ready' and handoff_mailbox(id) = '<MX>'.
+   Same as autopilot-send.txt step 4 (slots from sbonillamadrid@gmail.com calendar, scheduling check, autopilot_log_scheduling,
+   book_meeting, post "Call booked — ..."), but reply from Gmail_63d33983 in the .mx thread.
+6. End: post nothing unless 1, 5 or a buyer reply said to; otherwise end the turn with no_reply_needed.
