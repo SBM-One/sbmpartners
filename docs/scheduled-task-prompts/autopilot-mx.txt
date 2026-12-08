@@ -24,7 +24,7 @@ PART A — READ THE .MX INBOX (every run). Follow reply-monitor.txt steps 1–4 
 - Step 6: real buyer reply or identity review → one short post_message in this thread (who, company, one line, what happens next).
 
 PART B — SEND (only runs that start between 9:00 and 12:59 CDMX: the 9:45, 10:45, 11:45, 12:45 runs).
-0. DKIM gate (Santiago 2026-12-08: "turn on DKIM first, then send"). Until a test shows DKIM d=sbmpartners.com.mx:
+0. DKIM gate PASSED 2026-12-08 15:32 UTC (dkim=pass d=sbmpartners.com.mx). Skip this step. Old text: until a test shows DKIM d=sbmpartners.com.mx:
    send a one-line test from Gmail_63d33983 to santiago@sbmpartners.net (subject "Prueba DKIM .com.mx"), wait ~20 s,
    read it in Gmail_98645a51 with get_message RAW, base64-decode, and check Authentication-Results. Pass only if
    "dkim=pass header.i=@sbmpartners.com.mx" (not ...gappssmtp.com). Not passing → skip Part B (no post; Santiago knows).
