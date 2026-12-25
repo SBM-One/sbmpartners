@@ -441,6 +441,39 @@ create function sbm.inbox_checked() returns void language sql as $$
   update sbm.settings set last_inbox_check = now()
 $$;
 
+-- The scheduled runs write only through functions like these, so that a run never waits on a confirmation nobody is there to give.
+create function sbm.skip_company(p_company uuid, p_why text) returns void language sql as $$
+  update sbm.companies set status = 'skipped', skip_reason = p_why where id = p_company and status = 'new'
+$$;
+
+create function sbm.add_person(p jsonb) returns uuid language sql as $$
+  insert into sbm.people (company_id, first_name, last_name, title, email, email_status, apollo_id, linkedin_url)
+  values ((p->>'company_id')::uuid, p->>'first_name', p->>'last_name', p->>'title', lower(p->>'email'), p->>'email_status',
+          p->>'apollo_id', p->>'linkedin_url')
+  returning id
+$$;
+
+-- Saves an email and checks it. With "id" it rewrites one that is not sent yet. An empty held_because means ready.
+create function sbm.write_email(p jsonb) returns jsonb language plpgsql as $$
+declare eid uuid := (p->>'id')::uuid;
+begin
+  if eid is null then
+    insert into sbm.emails (company_id, person_id, lang, subject, body, personal_line, fact, fact_url)
+    values ((p->>'company_id')::uuid, (p->>'person_id')::uuid, p->>'lang', p->>'subject', p->>'body', p->>'personal_line', p->>'fact', p->>'fact_url')
+    returning id into eid;
+  else
+    update sbm.emails set subject = coalesce(p->>'subject', subject), body = coalesce(p->>'body', body),
+           personal_line = coalesce(p->>'personal_line', personal_line), fact = coalesce(p->>'fact', fact), fact_url = coalesce(p->>'fact_url', fact_url)
+     where id = eid and status in ('draft', 'held', 'ready');
+    if not found then raise exception 'Email % cannot be changed any more.', eid; end if;
+  end if;
+  return jsonb_build_object('id', eid, 'held_because', to_jsonb(sbm.approve(eid)));
+end $$;
+
+create function sbm.reply_alerted(p_reply uuid) returns void language sql as $$
+  update sbm.replies set alerted_at = now() where id = p_reply
+$$;
+
 create view sbm.daily with (security_invoker = true) as
   select (e.sent_at at time zone 'America/Mexico_City')::date as day, count(*) as sent,
          count(*) filter (where c.country = 'MX') as mexico,

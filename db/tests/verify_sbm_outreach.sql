@@ -44,6 +44,23 @@ begin
   why := sbm.approve(e); assert why = '{}', 'the approved form should pass: ' || why::text;
   assert sbm.full_text(e) like '%no, gracias%Santiago Madrid%74325%', 'footer';
 
+  -- The functions the runs write with
+  j := sbm.add_company('{"name":"Zz Foods Two","domain":"zzfoods-two.com","country":"US","sector":"sauces","source":"apollo"}');
+  j := sbm.write_email(jsonb_build_object('company_id', j->>'company_id', 'lang', 'en', 'subject', 'Commercial department for Zz Foods Two', 'body', 'Too short',
+         'person_id', sbm.add_person(jsonb_build_object('company_id', j->>'company_id', 'first_name', 'Test', 'email', 'Test@zzfoods-two.com', 'email_status', 'verified')),
+         'personal_line', 'x', 'fact', 'We make sauces and dressings for retail brands', 'fact_url', 'https://zzfoods-two.com/'));
+  assert jsonb_array_length(j->'held_because') > 0, 'a bad text is held';
+  j := sbm.write_email(jsonb_build_object('id', j->>'id', 'personal_line', 'I read on your website that you make sauces and dressings for retail brands.', 'body', 'Hello Test,
+
+I read on your website that you make sauces and dressings for retail brands.
+
+I am Santiago Madrid, from SBM Partners in Puebla, Mexico. We work as an outside commercial department for manufacturers. We find new buyers, contact them and answer their questions. You run the factory and sign the contracts.
+
+We do this work today for Santa Fe Rústicos, a furniture factory and related company of SBM.
+
+Are you interested in more information? If another person handles this, who is it?'));
+  assert j->'held_because' = '[]', 'the corrected text is ready: ' || j::text;
+
   -- Each broken rule is caught
   for r in select * from (values
       ('Has a link',        good || ' Vea sbmpartners.net'),

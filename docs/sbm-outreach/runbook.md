@@ -5,7 +5,9 @@ It is separate from Santa Fe Rústicos' own sales. Never read, change or send an
 
 ## Fixed values
 
-- Database: Supabase project `qiruuiojucmlblpkflou`, schema `sbm`. Use `execute_sql` with plain statements. No DO blocks, no migrations.
+- Database: Supabase project `qiruuiojucmlblpkflou`, schema `sbm`. Use `execute_sql`. Write only by calling the `sbm` functions with `select`,
+  never with insert, update or delete: those can wait on a confirmation that nobody is there to give. No DO blocks, no migrations.
+  If a call still waits on a confirmation, do not repeat it: stop the run and tell Santiago.
 - Inbox: santiago@sbmpartnersmx.com, connector `Gmail_4512855e`. Several Gmail accounts are connected. Before anything else, search
   `in:anywhere` with page size 1 and read `authuser=` in the result's link. If it is not santiago@sbmpartnersmx.com, look for the
   connector that is. If none is, stop and tell Santiago. Never send from another account.
@@ -37,15 +39,17 @@ It is separate from Santa Fe Rústicos' own sales. Never read, change or send an
       (section 1 of the brief), write that in `sector` and the database refuses it. If the search does not show the domain,
       find the company's website first; if you are not sure that it is theirs, skip the company.
    d. Open its website and follow section 2 of the brief. No solid true fact means
-      `update sbm.companies set status = 'skipped', skip_reason = '...' where id = '...'`, before any credit is spent.
+      `select sbm.skip_company('<company id>', '<why>')`, before any credit is spent.
    e. Only now get the email address. Check the credits left with the Apollo usage tool first (free). If they are at or below
       `apollo_reserve`, reveal nobody and tell Santiago. Otherwise use people bulk match with the Apollo id, no phone, no personal
       email, no waterfall. One person per company, never more than `max_reveals` in total. This spending is what Santiago approved when he
       switched the system on, so do not ask each day.
-   f. Keep only status "verified". Insert into `sbm.people` (email in lower case). Otherwise mark the company skipped.
-6. Write each email as sections 3 to 5 of the brief say, and compare it with `sample-emails.md` next to it. Insert into `sbm.emails`:
-   company_id, person_id, lang, subject, body (no footer), personal_line (exact sentence from the body), fact (exact words on the page),
-   fact_url. Then `select sbm.approve(id)`. Empty means ready. Otherwise fix the text once and approve again; if it is still held, leave it.
+   f. Keep only status "verified". `select sbm.add_person('{"company_id","first_name","last_name","title","email","email_status","apollo_id"}')`
+      returns the person id. Otherwise skip the company.
+6. Write each email as sections 3 to 5 of the brief say, and compare it with `sample-emails.md` next to it. Then
+   `select sbm.write_email('{"company_id","person_id","lang","subject","body","personal_line","fact","fact_url"}')`: body without footer,
+   personal_line the exact sentence from the body, fact the exact words on the page. `held_because` empty means ready. Otherwise fix the text
+   once and call it again with "id" added; if it is still held, leave it.
    Never set a status by hand and never work around a check.
 7. Send between 7:00 and 8:30. For each ready email: `select sbm.claim(id, '<fingerprint>')`.
    - Null: do not send it. `select sbm.send_stops('<fingerprint>')` says why.
@@ -69,7 +73,7 @@ It is separate from Santa Fe Rústicos' own sales. Never read, change or send an
    Categories: interested, question, referral, not_now, no, unsubscribe, out_of_office, bounce, spam_report, other.
    Any clear request to stop is "unsubscribe", whatever the words. A delay notice is not a bounce.
 3. For a result with `alert` true: tell Santiago the person, the company, what they wrote in their own words, and a link to the thread.
-   Then `update sbm.replies set alerted_at = now() where id = '...'`. Alert again anything filed with `alerted_at` null that needs one.
+   Then `select sbm.reply_alerted('<reply id>')`. Alert again anything filed with `alerted_at` null that needs one.
    Never answer, draft an answer or follow up unless Santiago asks. He answers.
 4. If `paused` is true, tell Santiago why sending stopped. Only he starts it again.
 5. `select sbm.inbox_checked()`, also when nothing came in. Sending waits without it.
