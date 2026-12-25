@@ -23,6 +23,7 @@ It is separate from Santa Fe Rústicos' own sales. Never read, change or send an
    the most Apollo reveals allowed (`max_reveals`) and `send_stops`.
    - If `send_stops` says sending is off, paused, a holiday, or that the brief is not approved: finish the run with that note and stop.
      Do not search and do not spend credits.
+     If the only reason is that sending is off or it is a holiday, post nothing and resolve the thread.
    - "Outside 07:00 to 08:30" before 7:00 is normal. Continue.
 4. Unconfirmed sends: `select id from sbm.emails where status in ('claimed', 'uncertain')`. For each, search Gmail Sent for the address and
    subject. Found: `sbm.mark_sent(id, message id, thread id, time)`. Not found: `sbm.mark_failed(id, 'not in Gmail Sent', true)`.
