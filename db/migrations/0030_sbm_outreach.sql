@@ -232,7 +232,7 @@ create function sbm.footer(p_lang text) returns text language sql stable as $$
   select case when p_lang = 'es'
               then 'Si prefiere no recibir más correos míos, responda "no, gracias" y no le volveré a escribir.' || E'\n\nSaludos cordiales,\n'
               else 'If you do not want more emails from me, reply "no, thank you" and I will not write again.' || E'\n\nRegards,\n' end
-         || sender_name || E'\nSBM Partners\n' || mailbox || E'\nWhatsApp: ' || whatsapp || E'\n'
+         || sender_name || E'\nSBM Partners\nsbmpartners.net\n' || mailbox || E'\nWhatsApp: ' || whatsapp || E'\n'
          || case when p_lang = 'es' then postal_address else replace(postal_address, 'México', 'Mexico') end
     from sbm.settings
 $$;

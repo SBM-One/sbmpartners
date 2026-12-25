@@ -42,7 +42,9 @@ begin
   values (c, p, 'es', 'Departamento comercial para Zzprueba', good, 'Leí en su sitio que fabrican envases de lámina para la industria de alimentos en Toluca.',
           'Fabricamos envases de lámina para la industria de alimentos en Toluca', 'https://zzprueba-envases.mx/nosotros') returning id into e;
   why := sbm.approve(e); assert why = '{}', 'the approved form should pass: ' || why::text;
-  assert sbm.full_text(e) like '%no, gracias%Santiago Madrid%74325%', 'footer';
+  assert sbm.full_text(e) like '%no, gracias%Santiago Madrid%SBM Partners
+sbmpartners.net
+santiago@sbmpartnersmx.com%74325%', 'footer';
 
   -- Each broken rule is caught
   for r in select * from (values

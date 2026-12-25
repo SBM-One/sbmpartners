@@ -52,6 +52,7 @@ It is separate from Santa Fe Rústicos' own sales. Never read, change or send an
 7. Send between 7:00 and 8:30. For each ready email: `select sbm.claim(id, '<fingerprint>')`.
    - Null: do not send it. `select sbm.send_stops('<fingerprint>')` says why.
    - Otherwise send exactly the `to`, `subject` and `body` it returns, as plain text, a new message, from the SBM inbox.
+     The signature shows sbmpartners.net as plain text; Santiago approved that on 24 Dec. The rule against links is for the body.
    - Sent: `select sbm.mark_sent(id, message id, thread id)` before the next one.
    - Gmail refused it: `sbm.mark_failed(id, error, true)`. Any doubt: `sbm.mark_failed(id, error, false)` and send no more today.
    - Leave about two minutes between emails (`sleep 120`). Stop at 8:30; what is left goes the next day.
