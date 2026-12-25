@@ -49,6 +49,7 @@ installed() {
     0016_operating_controls.sql) check="select to_regclass('public.ops_state') is not null" ;;
     0017_growth_crm.sql)       check="select to_regclass('public.programs') is not null" ;;
     0018_access_tightening.sql) check="select not has_table_privilege('anon', 'public.contacts', 'select')" ;;
+    0030_sbm_outreach.sql)     check="select to_regclass('sbm.settings') is not null" ;;
     *) echo "No install check for $1; add one to scripts/db_setup.sh." >&2; exit 1 ;;
   esac
   [[ "$(psql "$DATABASE_URL" -X -tAc "$check")" == "t" ]]
