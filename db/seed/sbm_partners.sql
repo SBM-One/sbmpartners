@@ -9,7 +9,7 @@ insert into sbm.settings (client_id, postal_address)
 select id, postal_address from public.clients where name = 'SBM Partners';
 
 insert into sbm.country_rules (country, allowed, lang, note) values
-  ('MX', true,  'es', 'Work email allowed with real sender, postal address and opt-out.'),
+  ('MX', false, 'es', 'Mexico comes later; Santiago says when. (Work email is legal with real sender, postal address and opt-out.)'),
   ('US', true,  'en', 'CAN-SPAM: real sender, postal address and opt-out.'),
   ('CA', false, 'en', 'Canada needs consent first (CASL).'),
   ('DE', false, 'en', 'Germany needs consent first.'),
@@ -18,13 +18,16 @@ insert into sbm.country_rules (country, allowed, lang, note) values
   ('NL', false, 'en', 'The Netherlands needs consent first.'),
   ('DK', false, 'en', 'Denmark needs consent first.');
 
+-- United States holidays, because that is where the emails go. Add the Mexican ones when Mexico starts.
 insert into sbm.no_send_days (day, name) values
-  ('2026-12-25', 'Navidad'), ('2027-01-01', 'Año Nuevo'), ('2027-02-01', 'Día de la Constitución'),
-  ('2027-03-15', 'Natalicio de Juárez'), ('2027-03-25', 'Jueves Santo'), ('2027-03-26', 'Viernes Santo'),
-  ('2027-09-16', 'Independencia'), ('2027-11-15', 'Revolución');
+  ('2026-12-25', 'Christmas'), ('2027-01-01', 'New Year'), ('2027-01-18', 'Martin Luther King Day'), ('2027-02-15', 'Presidents Day'),
+  ('2027-05-31', 'Memorial Day'), ('2027-06-18', 'Juneteenth (observed)'), ('2027-07-05', 'Independence Day (observed)'),
+  ('2027-09-06', 'Labor Day'), ('2027-11-25', 'Thanksgiving'), ('2027-11-26', 'Day after Thanksgiving'),
+  ('2027-12-24', 'Christmas (observed)'), ('2027-12-31', 'New Year (observed)');
 
 -- From /mnt/project-files/outreach/daily-brief.md. The brief is not approved here: brief_sha stays null, so nothing can be sent.
 update sbm.settings set
+  refused_sectors = '(furniture|mueble|cabinet|mattress|colch[oó]n|upholster|tapicer|casegoods|millwork|(store|office|shop|retail) fixtures?|seating|sofas?\M|home d[eé]cor|wood d[eé]cor|carpinter)',
   subject_start = '{"es": "Departamento comercial para ", "en": "Commercial department for "}',
   fixed_text = '{
     "es": ["Soy Santiago Madrid, de SBM Partners. Trabajamos como departamento comercial externo para fabricantes.",

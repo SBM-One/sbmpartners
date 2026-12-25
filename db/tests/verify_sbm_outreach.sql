@@ -4,7 +4,7 @@ do $$
 declare c uuid; p uuid; e uuid; why text[]; j jsonb; loc timestamp; sfr_before bigint; r record;
   good text := 'Estimado Prueba:
 
-Leí en su sitio que fabrican envases de lámina para la industria de alimentos en su planta de Toluca.
+Leí en su sitio que fabrican envases de lámina para la industria de alimentos en Toluca.
 
 Soy Santiago Madrid, de SBM Partners. Trabajamos como departamento comercial externo para fabricantes. Buscamos compradores nuevos, los contactamos y respondemos sus preguntas. Usted se dedica a la fábrica y firma los contratos.
 
@@ -12,13 +12,24 @@ Hoy hacemos este trabajo para Santa Fe Rústicos, fábrica de muebles en Puebla 
 
 ¿Le interesaría recibir más información? Si otra persona ve este tema, ¿me podría decir quién?';
 begin
+  -- Now: United States only, nothing furniture related, and what it makes must be stated
+  assert not (sbm.add_company('{"name":"Zz Mexico","domain":"zzmexico.mx","country":"MX","sector":"packaging","source":"apollo"}')->>'go')::boolean, 'Mexico waits';
+  assert (sbm.add_company('{"name":"Zz Foods","domain":"zzfoods.com","country":"US","sector":"sauces","source":"apollo"}')->>'go')::boolean, 'a US food maker passes';
+  assert not (sbm.add_company('{"name":"Zz Nosector","domain":"zznosector.com","country":"US","source":"apollo"}')->>'go')::boolean, 'sector is required';
+  for r in select * from (values ('Zz Kitchen','zzk1.com','kitchen cabinets'), ('Zz Sleep','zzk2.com','mattresses'), ('Zz Office Furniture','zzk3.com','metal parts'),
+                                 ('Zz','zzkfurniture.com','metal parts'), ('Zz Shop','zzk4.com','store fixtures')) v(n, d, s) loop
+    j := sbm.add_company(jsonb_build_object('name', r.n, 'domain', r.d, 'country', 'US', 'sector', r.s));
+    assert not (j->>'go')::boolean and j->>'why' = 'Furniture related.', 'furniture related must be refused: ' || r.n || j::text;
+  end loop;
+  -- The rest runs on a Mexican company, as if Mexico had started
+  update sbm.country_rules set allowed = true where country = 'MX';
   -- Finder
-  j := sbm.add_company('{"name":"Zzprueba Envases","domain":"https://www.zzprueba-envases.mx/","country":"MX","source":"apollo"}');
+  j := sbm.add_company('{"name":"Zzprueba Envases","domain":"https://www.zzprueba-envases.mx/","country":"MX","sector":"metal packaging","source":"apollo"}');
   assert (j->>'go')::boolean, 'a new Mexican maker should pass: ' || j; c := (j->>'company_id')::uuid;
-  assert not (sbm.add_company('{"name":"Zzprueba Envases","domain":"zzprueba-envases.mx","country":"MX","source":"apollo"}')->>'go')::boolean, 'no duplicates';
-  assert not (sbm.add_company('{"name":"Zz Kanada","domain":"zzkanada.ca","country":"CA","source":"apollo"}')->>'go')::boolean, 'Canada is blocked';
-  assert not (sbm.add_company('{"name":"Zz Japan","domain":"zzjapan.jp","country":"JP","source":"apollo"}')->>'go')::boolean, 'unchecked country is blocked';
-  assert not (sbm.add_company('{"name":"Zz Madera","domain":"zzmadera.mx","country":"MX","sector":"wood furniture","source":"apollo"}')->>'go')::boolean, 'Santa Fe competitors wait';
+  assert not (sbm.add_company('{"name":"Zzprueba Envases","domain":"zzprueba-envases.mx","country":"MX","sector":"metal packaging","source":"apollo"}')->>'go')::boolean, 'no duplicates';
+  assert not (sbm.add_company('{"name":"Zz Kanada","domain":"zzkanada.ca","country":"CA","sector":"metal packaging","source":"apollo"}')->>'go')::boolean, 'Canada is blocked';
+  assert not (sbm.add_company('{"name":"Zz Japan","domain":"zzjapan.jp","country":"JP","sector":"metal packaging","source":"apollo"}')->>'go')::boolean, 'unchecked country is blocked';
+  assert not (sbm.add_company('{"name":"Zz Madera","domain":"zzmadera.mx","country":"MX","sector":"wood furniture","source":"apollo"}')->>'go')::boolean, 'furniture makers are refused';
   -- Every company Santa Fe has emailed is refused
   for r in select co.name, coalesce(co.domain, co.website) dom, co.country from public.companies co
             where coalesce(co.domain, co.website) is not null and exists (select 1 from public.outreach_drafts d join public.contacts k on k.id = d.contact_id
@@ -28,7 +39,7 @@ begin
 
   insert into sbm.people (company_id, first_name, email, email_status) values (c, 'Prueba', 'prueba@zzprueba-envases.mx', 'verified') returning id into p;
   insert into sbm.emails (company_id, person_id, lang, subject, body, personal_line, fact, fact_url)
-  values (c, p, 'es', 'Departamento comercial para Zzprueba', good, 'Leí en su sitio que fabrican envases de lámina para la industria de alimentos en su planta de Toluca.',
+  values (c, p, 'es', 'Departamento comercial para Zzprueba', good, 'Leí en su sitio que fabrican envases de lámina para la industria de alimentos en Toluca.',
           'Fabricamos envases de lámina para la industria de alimentos en Toluca', 'https://zzprueba-envases.mx/nosotros') returning id into e;
   why := sbm.approve(e); assert why = '{}', 'the approved form should pass: ' || why::text;
   assert sbm.full_text(e) like '%no, gracias%Santiago Madrid%74325%', 'footer';
@@ -45,7 +56,7 @@ begin
       ('bans',              replace(good, 'Usted se dedica', 'Damos una solución. Usted se dedica')),
       ('fixed sentence',    replace(good, ' y empresa relacionada con SBM', '')),
       ('first name',        replace(good, 'Estimado Prueba', 'Estimado señor')),
-      ('personal line',     replace(good, 'de Toluca', 'de León')),
+      ('personal line',     replace(good, 'en Toluca', 'en León')),
       ('words; it must',    good || repeat(' palabra', 40))) v(want, body) loop
     update sbm.emails set body = r.body where id = e;
     why := sbm.blockers(e);
@@ -54,6 +65,13 @@ begin
   update sbm.emails set body = good, fact_url = 'https://otra.mx/x' where id = e;
   assert sbm.blockers(e)::text like '%own website%', 'fact from elsewhere';
   update sbm.emails set fact_url = 'https://zzprueba-envases.mx/nosotros' where id = e;
+
+  update sbm.emails set personal_line = 'Leí en su sitio que fabrican envases de lámina para la industria de alimentos y de bebidas en su planta de Toluca.' where id = e;
+  assert sbm.blockers(e)::text like '%more than 18 words%', 'long sentence about them';
+  update sbm.emails set personal_line = 'Leí en su sitio que fabrican envases de lámina para la industria de alimentos en Toluca.',
+         fact = 'Fabricamos muebles y envases de lámina en Toluca' where id = e;
+  assert sbm.blockers(e)::text like '%Furniture related%', 'furniture in the fact';
+  update sbm.emails set fact = 'Fabricamos envases de lámina para la industria de alimentos en Toluca' where id = e;
 
   -- Off means off
   assert not (select sending_enabled from sbm.settings) and sbm.claim(e, 'x') is null, 'nothing goes while sending is off';

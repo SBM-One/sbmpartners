@@ -1,6 +1,6 @@
 # SBM daily outreach: instructions for each run
 
-This finds manufacturers and writes them one first email from santiago@sbmpartnersmx.com, to win clients for SBM Partners.
+This finds manufacturers in the United States, nothing furniture related, and writes them one first email from santiago@sbmpartnersmx.com, to win clients for SBM Partners.
 It is separate from Santa Fe Rústicos' own sales. Never read, change or send anything for Santa Fe.
 
 ## Fixed values
@@ -27,13 +27,14 @@ It is separate from Santa Fe Rústicos' own sales. Never read, change or send an
    - "Outside 07:00 to 08:30" before 7:00 is normal. Continue.
 4. Unconfirmed sends: `select id from sbm.emails where status in ('claimed', 'uncertain')`. For each, search Gmail Sent for the address and
    subject. Found: `sbm.mark_sent(id, message id, thread id, time)`. Not found: `sbm.mark_failed(id, 'not in Gmail Sent', true)`.
-5. Find companies, until `write_today` emails are ready. Split them by `market_mix`.
-   a. First, companies already in `sbm.companies` with status 'new' and no email (DENUE and fair lists are loaded there).
-   b. Then Apollo people search, which is free: owner, director general, gerente general, CEO, president, general manager; the company in the
-      country; 21 to 200 employees first; NAICS 31, 32 or 33; email status verified. Use a different NAICS group (3 digits) each day and
-      record it in `source_note`. Leave out agencies, shops, distributors and service companies that Apollo files as manufacturers.
+5. Find companies, until `write_today` emails are ready. Countries: `market_mix` (now only US).
+   a. First, companies already in `sbm.companies` with status 'new' and no email (trade fair lists are loaded there).
+   b. Then Apollo people search, which is free: owner, president, CEO, general manager; person and company
+      in the United States; 21 to 200 employees; NAICS 31, 32 or 33 but not 337; email status verified. Use a different NAICS group (3 digits) each day and
+      record it in `source_note`; take groups not used yet first. Leave out agencies, shops, distributors and service companies that Apollo files as manufacturers.
    c. For each one: `select sbm.add_company('{"name","domain","country","city","sector","employees","source","source_note"}')`.
-      Go on only if `go` is true. Makers of wood home furniture get the sector "wood furniture". If the search does not show the domain,
+      Go on only if `go` is true. `sector` says in plain words what it makes; it is required. If it makes anything furniture related
+      (section 1 of the brief), write that in `sector` and the database refuses it. If the search does not show the domain,
       find the company's website first; if you are not sure that it is theirs, skip the company.
    d. Open its website and follow section 2 of the brief. No solid true fact means
       `update sbm.companies set status = 'skipped', skip_reason = '...' where id = '...'`, before any credit is spent.

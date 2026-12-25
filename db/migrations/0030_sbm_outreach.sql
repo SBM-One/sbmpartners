@@ -32,13 +32,14 @@ create table sbm.settings (
   blocked_words    text not null default '',          -- regex of words the brief bans (company name excepted)
   subject_start    jsonb not null default '{}',       -- {"es": "...", "en": "..."}: how every subject begins
   fixed_text       jsonb not null default '{}',       -- {"es": ["..."], "en": ["..."]}: sentences every email carries unchanged
-  allow_wood_furniture boolean not null default false, -- makers of the same product as Santa Fe: Santiago decides
+  max_line_words   int not null default 18,           -- the sentence about the company
+  refused_sectors  text not null default '',          -- regex of what we do not write to (Santiago: nothing furniture related)
   ramp             int[] not null default '{5,10,15,20,25,30}',
   ramp_step        int not null default 1,
   step_since       date,
   apollo_reserve   int not null default 500,          -- stop revealing below this; Santa Fe stops at 300
   apollo_daily_max int not null default 40,
-  market_mix       jsonb not null default '{"MX": 0.7, "US": 0.3}',
+  market_mix       jsonb not null default '{"US": 1}',
   last_inbox_check timestamptz,
   updated_at       timestamptz not null default now()
 );
@@ -156,6 +157,10 @@ create function sbm.cap_today() returns int language sql stable as $$
   select ramp[least(ramp_step, cardinality(ramp))] from sbm.settings
 $$;
 
+create function sbm.is_refused(p_text text) returns boolean language sql stable as $$
+  select refused_sectors <> '' and p_text ~* refused_sectors from sbm.settings
+$$;
+
 -- Why this company or address belongs to Santa Fe (null = free for SBM). Read-only on Santa Fe's data.
 create function sbm.santa_fe_overlap(p_name text, p_domain text, p_country text, p_email text default null)
 returns text language plpgsql stable as $$
@@ -201,6 +206,7 @@ create function sbm.add_company(p jsonb) returns jsonb language plpgsql as $$
 declare dom text := public.norm_domain(p->>'domain'); why text; cid uuid; r sbm.country_rules; old sbm.companies;
 begin
   if dom is null or public.is_freemail(dom) then return jsonb_build_object('go', false, 'why', 'No company website.'); end if;
+  if length(trim(coalesce(p->>'sector', ''))) < 3 then return jsonb_build_object('go', false, 'why', 'Say in "sector" what it makes.'); end if;
   select * into old from sbm.companies where domain = dom;
   if old.id is not null then
     return jsonb_build_object('go', false, 'company_id', old.id, 'why', 'Already in SBM''s list (' || old.status || ').');
@@ -212,8 +218,8 @@ begin
   select * into r from sbm.country_rules where country = upper(p->>'country');
   if r.country is null then why := 'Country not checked yet for cold email.';
   elsif not r.allowed then why := r.note;
-  elsif p->>'sector' ~* 'wood furniture' and not (select allow_wood_furniture from sbm.settings) then
-    why := 'Makes wood furniture like Santa Fe; Santiago has not decided on these yet.';
+  elsif sbm.is_refused(concat_ws(' ', p->>'name', dom, p->>'sector')) then
+    why := 'Furniture related.';
   else why := sbm.santa_fe_overlap(p->>'name', dom, upper(p->>'country')); end if;
   insert into sbm.companies (name, domain, country, city, sector, employees, source, source_note, status, skip_reason)
   values (p->>'name', dom, upper(p->>'country'), p->>'city', p->>'sector', nullif(p->>'employees', '')::int,
@@ -262,6 +268,12 @@ begin
   elsif e.lang <> r.lang then out := out || ('Must be written in ' || r.lang || '.'); end if;
   x := sbm.santa_fe_overlap(c.name, c.domain, c.country, p.email);
   if x is not null then out := out || x; end if;
+  if sbm.is_refused(concat_ws(' ', c.name, c.domain, c.sector, e.personal_line, e.fact)) then
+    out := out || 'Furniture related.'::text;
+  end if;
+  if cardinality(regexp_split_to_array(trim(e.personal_line), '\s+')) > s.max_line_words then
+    out := out || ('The sentence about them has more than ' || s.max_line_words || ' words.');
+  end if;
   if w < s.min_words or w > s.max_words then
     out := out || (w || ' words; it must be ' || s.min_words || ' to ' || s.max_words || '.');
   end if;
