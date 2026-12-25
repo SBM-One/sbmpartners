@@ -6,6 +6,8 @@ It is separate from Santa Fe Rústicos' own sales. Never read, change or send an
 ## Fixed values
 
 - Database: Supabase project `qiruuiojucmlblpkflou`, schema `sbm`. Use `execute_sql` with plain statements. No DO blocks, no migrations.
+  A write can ask Santiago for a confirmation; he wants to keep these prompts. If one gets no answer, do not try another way around it:
+  stop the run, send nothing that depends on it, and tell him which step waits for him.
 - Inbox: santiago@sbmpartnersmx.com, connector `Gmail_4512855e`. Several Gmail accounts are connected. Before anything else, search
   `in:anywhere` with page size 1 and read `authuser=` in the result's link. If it is not santiago@sbmpartnersmx.com, look for the
   connector that is. If none is, stop and tell Santiago. Never send from another account.
